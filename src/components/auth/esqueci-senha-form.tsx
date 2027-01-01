@@ -3,12 +3,14 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
+import { useArena } from "@/components/arena-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requestPasswordReset } from "@/lib/auth-client";
 
 export function EsqueciSenhaForm() {
+  const arena = useArena();
   const [email, setEmail] = useState("");
   const [enviado, setEnviado] = useState(false);
   const [enviando, startTransition] = useTransition();
@@ -36,7 +38,7 @@ export function EsqueciSenhaForm() {
             Verifique seu e-mail
           </h1>
           <p className="text-sm text-muted-foreground">
-            Se <strong>{email}</strong> tiver uma conta na Arena JR, enviamos um
+            Se <strong>{email}</strong> tiver uma conta na {arena.nome}, enviamos um
             link para redefinir a senha. Ele vale por 1 hora.
           </p>
         </div>

@@ -63,7 +63,7 @@ export interface DepoimentoMock {
   frase: string;
 }
 
-// TODO: substituir pelos depoimentos reais de quem joga na Arena JR.
+// TODO: substituir pelos depoimentos reais de quem joga na arena.
 export const DEPOIMENTOS_MOCK: DepoimentoMock[] = [
   { nome: "TODO", modalidade: "TODO", frase: "TODO" },
   { nome: "TODO", modalidade: "TODO", frase: "TODO" },

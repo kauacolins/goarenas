@@ -1,28 +1,25 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Camera, MessageCircle } from "lucide-react";
 import { obterHorarioGeral } from "@/features/quadras/actions/obter-horario-geral";
+import { LogoArena } from "@/components/logo-arena";
+import { contatosDaArena, getArenaAtual } from "@/lib/arena";
 
 export async function SiteFooter() {
-  const horario = await obterHorarioGeral();
+  const [horario, arena] = await Promise.all([obterHorarioGeral(), getArenaAtual()]);
+  const contatos = contatosDaArena(arena);
 
   return (
     <footer id="contato" className="bg-brand-black text-brand-black-foreground">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-3">
         <div className="flex flex-col gap-2">
           <span className="inline-flex w-fit items-center">
-            <Image
-              src="/logo_branca.png"
-              alt="Arena JR"
-              width={240}
-              height={80}
-              className="h-9 w-auto"
-            />
+            <LogoArena variante="branca" className="h-9 w-auto" />
           </span>
-          <p className="text-sm text-brand-black-foreground/70">
-            {/* TODO: endereço completo da arena */}
-            Brejo do Cruz, PB
-          </p>
+          {contatos.endereco && (
+            <p className="text-sm text-brand-black-foreground/70">
+              {contatos.endereco}
+            </p>
+          )}
           {horario && (
             <p className="text-sm text-brand-black-foreground/70">
               {horario}
@@ -49,18 +46,17 @@ export async function SiteFooter() {
         </div>
 
         <div className="flex gap-4">
-          {/* TODO: link real do WhatsApp */}
+          {/* "#" até o admin preencher o contato em /gerenciamento/configuracoes. */}
           <a
-            href="#"
-            aria-label="WhatsApp da Arena JR"
+            href={contatos.whatsappUrl ?? "#"}
+            aria-label={`WhatsApp da ${arena.nome}`}
             className="flex size-10 items-center justify-center rounded-full bg-brand-black-foreground/10 hover:bg-brand-black-foreground/20"
           >
             <MessageCircle aria-hidden />
           </a>
-          {/* TODO: link real do Instagram */}
           <a
-            href="#"
-            aria-label="Instagram da Arena JR"
+            href={contatos.instagramUrl ?? "#"}
+            aria-label={`Instagram da ${arena.nome}`}
             className="flex size-10 items-center justify-center rounded-full bg-brand-black-foreground/10 hover:bg-brand-black-foreground/20"
           >
             <Camera aria-hidden />
@@ -69,7 +65,7 @@ export async function SiteFooter() {
       </div>
 
       <div className="border-t border-brand-black-foreground/10 py-4 text-center text-xs text-brand-black-foreground/60">
-        © {new Date().getFullYear()} Arena JR. Todos os direitos reservados.
+        © {new Date().getFullYear()} {arena.nome}. Todos os direitos reservados.
       </div>
     </footer>
   );

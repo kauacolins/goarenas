@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { formatarHora, formatarPreco, precoPorDuracao } from "@/lib/format";
-import { DURACAO_MINIMA_MIN } from "@/lib/constants";
+import { useArena } from "@/components/arena-provider";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -40,6 +40,7 @@ export function BookingWidget({
   /** Horário pré-selecionado no formato "HH:mm", se já estava livre. */
   horaInicial?: string;
 }) {
+  const { duracaoMinimaMin } = useArena().regras;
   const [dataSelecionada, setDataSelecionada] = useState(dataInicial);
   const [slots, setSlots] = useState(slotsIniciais);
   const [carregando, startTransition] = useTransition();
@@ -50,7 +51,7 @@ export function BookingWidget({
         ) ?? null
       : null
   );
-  const [duracao, setDuracao] = useState(DURACAO_MINIMA_MIN);
+  const [duracao, setDuracao] = useState(duracaoMinimaMin);
   const [sheetAberto, setSheetAberto] = useState(false);
   const [reserva, setReserva] = useState<ReservaConfirmada | null>(null);
 
@@ -77,7 +78,7 @@ export function BookingWidget({
 
   function selecionarSlot(slot: Slot) {
     setSlotSelecionado(slot);
-    setDuracao(DURACAO_MINIMA_MIN);
+    setDuracao(duracaoMinimaMin);
   }
 
   function fecharSucesso() {
@@ -126,7 +127,7 @@ export function BookingWidget({
           )}
         </div>
 
-        {slotSelecionado && slotSelecionado.duracaoMaximaMinutos > DURACAO_MINIMA_MIN && (
+        {slotSelecionado && slotSelecionado.duracaoMaximaMinutos > duracaoMinimaMin && (
           <div>
             <p className="mb-1.5 text-xs font-medium text-muted-foreground">
               Duração

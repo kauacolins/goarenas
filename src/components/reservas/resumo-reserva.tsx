@@ -10,6 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useArena } from "@/components/arena-provider";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -86,6 +87,7 @@ export function ResumoReserva({
   onConflito: () => void;
 }) {
   const session = useSession();
+  const { prazoCancelamentoHoras } = useArena().regras;
   const logado = Boolean(session.data?.user);
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
@@ -176,7 +178,8 @@ export function ResumoReserva({
             <p className="font-medium">{formatarPreco(valorCentavos)}</p>
             {!reservaPendente && (
               <p className="text-xs text-muted-foreground">
-                Pagamento no local. Cancelamento gratuito até 24 h antes do horário.
+                Pagamento no local. Cancelamento gratuito até{" "}
+                {prazoCancelamentoHoras} h antes do horário.
               </p>
             )}
           </div>

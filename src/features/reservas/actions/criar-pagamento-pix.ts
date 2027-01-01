@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { getArenaAtual } from "@/lib/arena";
 import { pagamentoPixHabilitado, paymentMercadoPago } from "@/lib/mercadopago";
 import { criarPagamentoPixSchema, type CriarPagamentoPixInput } from "../schema";
 
@@ -27,16 +28,19 @@ export type CriarPagamentoPixResultado =
 // usuário de teste comprador criado no painel deles (Suas integrações >
 // Contas de teste). MERCADOPAGO_TEST_PAYER_EMAIL sobrescreve o e-mail
 // sintetizado só nesse cenário; em produção fica vazio e não tem efeito.
-function emailPagador(reserva: {
-  telefoneContato: string | null;
-  user: { email: string } | null;
-}) {
+function emailPagador(
+  reserva: {
+    telefoneContato: string | null;
+    user: { email: string } | null;
+  },
+  slugArena: string
+) {
   if (process.env.MERCADOPAGO_TEST_PAYER_EMAIL) {
     return process.env.MERCADOPAGO_TEST_PAYER_EMAIL;
   }
   if (reserva.user?.email) return reserva.user.email;
   const digitos = (reserva.telefoneContato ?? "").replace(/\D/g, "") || "cliente";
-  return `${digitos}@clientes.arenajr.com.br`;
+  return `${digitos}@clientes.${slugArena}.com.br`;
 }
 
 function urlNotificacao() {
@@ -83,7 +87,8 @@ export async function criarPagamentoPix(
     };
   }
 
-  const nomes = (reserva.nomeContato ?? "Cliente Arena JR").trim().split(/\s+/);
+  const arena = await getArenaAtual();
+  const nomes = (reserva.nomeContato ?? `Cliente ${arena.nome}`).trim().split(/\s+/);
   const primeiroNome = nomes[0];
   const sobrenome = nomes.slice(1).join(" ") || primeiroNome;
 
@@ -91,12 +96,12 @@ export async function criarPagamentoPix(
     const resultado = await paymentMercadoPago().create({
       body: {
         transaction_amount: reserva.valorCentavos / 100,
-        description: "Reserva de quadra - Arena JR",
+        description: `Reserva de quadra - ${arena.nome}`,
         payment_method_id: "pix",
         external_reference: reserva.id,
         notification_url: urlNotificacao(),
         payer: {
-          email: emailPagador(reserva),
+          email: emailPagador(reserva, arena.slug),
           first_name: primeiroNome,
           last_name: sobrenome,
           identification: { type: "CPF", number: cpf },

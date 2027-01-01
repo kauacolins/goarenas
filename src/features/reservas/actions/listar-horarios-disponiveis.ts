@@ -2,12 +2,8 @@
 
 import { fromZonedTime } from "date-fns-tz";
 import { prisma } from "@/lib/prisma";
-import {
-  DURACAO_MAXIMA_MIN,
-  DURACAO_MINIMA_MIN,
-  PASSO_RESERVA_MIN,
-  TIME_ZONE,
-} from "@/lib/constants";
+import { TIME_ZONE } from "@/lib/constants";
+import { getArenaAtual } from "@/lib/arena";
 import { diaSemanaDaData } from "@/lib/datas";
 
 export type StatusSlot = "livre" | "ocupado" | "passado";
@@ -24,10 +20,13 @@ export async function listarHorariosDisponiveis(
   quadraId: string,
   dataISO: string
 ): Promise<Slot[]> {
-  const quadra = await prisma.quadra.findFirst({
-    where: { id: quadraId, ativa: true },
-    include: { horarios: true },
-  });
+  const [quadra, { passoReservaMin, duracaoMinimaMin, duracaoMaximaMin }] = await Promise.all([
+    prisma.quadra.findFirst({
+      where: { id: quadraId, ativa: true },
+      include: { horarios: true },
+    }),
+    getArenaAtual(),
+  ]);
   if (!quadra) return [];
 
   const diaSemana = diaSemanaDaData(dataISO);
@@ -49,20 +48,22 @@ export async function listarHorariosDisponiveis(
 
   const agora = new Date();
 
-  // Grade em blocos de meia hora (PASSO_RESERVA_MIN). Cada bloco sabe se
-  // está livre; o slot que aparece pro cliente é um início onde cabe pelo
-  // menos a duração mínima (1h) só com blocos livres.
+  // Grade em blocos do passo da arena (meia hora, por padrão). Cada bloco
+  // sabe se está livre; o slot que aparece pro cliente é um início onde cabe
+  // pelo menos a duração mínima só com blocos livres. O primeiro bloco é
+  // alinhado ao passo (abre 16:30 com passo de 1h -> 17:00), porque
+  // criarReserva só aceita início múltiplo dele.
   const blocos: { inicio: Date; min: number; livre: boolean; passado: boolean }[] = [];
   for (
-    let min = horario.abreMin;
-    min + PASSO_RESERVA_MIN <= horario.fechaMin;
-    min += PASSO_RESERVA_MIN
+    let min = Math.ceil(horario.abreMin / passoReservaMin) * passoReservaMin;
+    min + passoReservaMin <= horario.fechaMin;
+    min += passoReservaMin
   ) {
     const inicioBloco = fromZonedTime(
       `${dataISO}T${horaLabelDe(min)}:00`,
       TIME_ZONE
     );
-    const fimBloco = new Date(inicioBloco.getTime() + PASSO_RESERVA_MIN * 60_000);
+    const fimBloco = new Date(inicioBloco.getTime() + passoReservaMin * 60_000);
     blocos.push({
       inicio: inicioBloco,
       min,
@@ -74,22 +75,22 @@ export async function listarHorariosDisponiveis(
   const slots: Slot[] = [];
   for (let i = 0; i < blocos.length; i++) {
     const bloco = blocos[i];
-    if (bloco.min + DURACAO_MINIMA_MIN > horario.fechaMin) break;
+    if (bloco.min + duracaoMinimaMin > horario.fechaMin) break;
 
     let duracao = 0;
     for (
       let j = i;
-      j < blocos.length && blocos[j].livre && duracao < DURACAO_MAXIMA_MIN;
+      j < blocos.length && blocos[j].livre && duracao < duracaoMaximaMin;
       j++
     ) {
-      duracao += PASSO_RESERVA_MIN;
+      duracao += passoReservaMin;
     }
 
-    // Meia hora livre espremida entre duas reservas não dá pra reservar
-    // (mínimo 1h), então aparece como ocupada.
+    // Espaço livre menor que a duração mínima, espremido entre duas
+    // reservas, não dá pra reservar, então aparece como ocupado.
     const status: StatusSlot = bloco.passado
       ? "passado"
-      : duracao >= DURACAO_MINIMA_MIN
+      : duracao >= duracaoMinimaMin
         ? "livre"
         : "ocupado";
 

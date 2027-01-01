@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ChevronRight, MessageCircle } from "lucide-react";
+import { useArena } from "@/components/arena-provider";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ export function MensagemClienteMenu({
   modelos?: ModeloMensagem[];
   className?: string;
 }) {
+  const arena = useArena();
   if (!telefone) {
     return (
       <Button variant="outline" size="lg" disabled className={className} title="Cliente sem telefone">
@@ -37,7 +39,7 @@ export function MensagemClienteMenu({
     );
   }
 
-  const modelos = modelosProntos ?? modelosMensagemCliente(nome, siteUrl);
+  const modelos = modelosProntos ?? modelosMensagemCliente(arena.nome, nome, siteUrl);
 
   return (
     <Popover>

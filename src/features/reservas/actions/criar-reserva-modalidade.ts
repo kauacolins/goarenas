@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { getArenaAtual, regrasDaArena } from "@/lib/arena";
 import { criarReserva, type CriarReservaResultado } from "./criar-reserva";
 import {
   criarReservaModalidadeSchema,
@@ -13,7 +14,8 @@ import {
 export async function criarReservaPorModalidade(
   input: CriarReservaModalidadeInput
 ): Promise<CriarReservaResultado> {
-  const parsed = criarReservaModalidadeSchema.safeParse(input);
+  const regras = regrasDaArena(await getArenaAtual());
+  const parsed = criarReservaModalidadeSchema(regras).safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,

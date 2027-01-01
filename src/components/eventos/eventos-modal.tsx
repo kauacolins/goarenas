@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { Megaphone, Trophy, XIcon } from "lucide-react";
+import { useArena } from "@/components/arena-provider";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   Carousel,
@@ -61,6 +62,7 @@ function infoTipo(chave: string) {
 // mostrado aqui mesmo); só torneio navega, pra tela de inscrição.
 export function EventosModal({ eventos }: { eventos: EventoFeedItem[] }) {
   const pathname = usePathname();
+  const arena = useArena();
   const [pendentes, setPendentes] = useState<EventoFeedItem[]>([]);
   const [aberto, setAberto] = useState(false);
   const [api, setApi] = useState<CarouselApi>();
@@ -99,7 +101,7 @@ export function EventosModal({ eventos }: { eventos: EventoFeedItem[] }) {
         showCloseButton={false}
         className="gap-0 overflow-hidden p-0 sm:max-w-sm"
       >
-        <DialogTitle className="sr-only">Novidades da Arena JR</DialogTitle>
+        <DialogTitle className="sr-only">Novidades da {arena.nome}</DialogTitle>
         <DialogClose
           render={
             <Button

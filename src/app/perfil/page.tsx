@@ -4,7 +4,7 @@ import { PerfilForm } from "@/components/account/perfil-form";
 import { getSessaoAtual } from "@/lib/get-session";
 
 export const metadata: Metadata = {
-  title: "Meu perfil | Arena JR",
+  title: "Meu perfil",
 };
 
 export default async function PerfilPage() {

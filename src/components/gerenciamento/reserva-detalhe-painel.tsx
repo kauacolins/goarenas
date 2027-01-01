@@ -24,6 +24,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { useArena } from "@/components/arena-provider";
 import { ConfirmarBotao } from "@/components/gerenciamento/confirmar-botao";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -41,7 +42,7 @@ export interface SelecaoAgenda {
   quadraNome: string;
 }
 
-/** Chave Pix da arena (env do servidor), pra ir junto na cobrança. */
+/** Chave Pix da arena (ver pixDaArena), pra ir junto na cobrança. */
 export interface PixArena {
   chave: string;
   titular: string;
@@ -59,11 +60,13 @@ interface MensagemWhatsapp {
 // confirmação do horário e cobrança (só enquanto está a pagar), mais uma
 // genérica pra qualquer outro assunto.
 function mensagensWhatsapp({
+  nomeArena,
   bloco,
   quadraNome,
   dataISO,
   pix,
 }: {
+  nomeArena: string;
   bloco: AgendaBloco;
   quadraNome?: string;
   dataISO: string;
@@ -71,7 +74,7 @@ function mensagensWhatsapp({
 }): MensagemWhatsapp[] {
   if (!bloco.subtitulo || bloco.status === "CANCELADA") return [];
 
-  const saudacao = `Olá${bloco.titulo ? `, ${bloco.titulo}` : ""}! Aqui é da Arena JR.`;
+  const saudacao = `Olá${bloco.titulo ? `, ${bloco.titulo}` : ""}! Aqui é da ${nomeArena}.`;
   const data = formatarDataExtensaISO(dataISO);
   const inicio = minutosParaHora(bloco.inicioMin);
   const fim = minutosParaHora(bloco.fimMin);
@@ -187,7 +190,7 @@ function Dado({ label, valor }: { label: string; valor: React.ReactNode }) {
 }
 
 // RF15: detalhe de uma reserva clicada na agenda — marcar pago, marcar não
-// compareceu, cancelar (sem o prazo de 24h do cliente) e um atalho pra
+// compareceu, cancelar (sem o prazo do cliente) e um atalho pra
 // WhatsApp. admin-panel-ui: painel fixo à direita no desktop (não cobre a
 // grade, dá pra comparar com o resto da agenda enquanto decide) e gaveta
 // subindo de baixo no celular — fica na zona do polegar, mantém a lista
@@ -209,6 +212,7 @@ export function ReservaDetalhePainel({
 }) {
   const [emAndamento, startTransition] = useTransition();
   const isMobile = useIsMobile();
+  const arena = useArena();
 
   const bloco = selecao?.bloco ?? null;
   const quadraNome = selecao?.quadraNome;
@@ -260,7 +264,7 @@ export function ReservaDetalhePainel({
 
   if (!bloco) return null;
 
-  const mensagens = mensagensWhatsapp({ bloco, quadraNome, dataISO, pix });
+  const mensagens = mensagensWhatsapp({ nomeArena: arena.nome, bloco, quadraNome, dataISO, pix });
 
   const badges = (
     <div className="flex flex-wrap items-center gap-2">

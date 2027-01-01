@@ -10,7 +10,7 @@ import { listarReservasUsuario } from "@/features/reservas/actions/listar-reserv
 import { listarModalidades } from "@/features/modalidades/actions/listar-modalidades";
 
 export const metadata: Metadata = {
-  title: "Minhas reservas | Arena JR",
+  title: "Minhas reservas",
 };
 
 export default async function MinhasReservasPage() {

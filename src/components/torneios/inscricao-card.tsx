@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { CancelarInscricaoBotao } from "@/components/torneios/cancelar-inscricao-botao";
 import { PixInstrucoes } from "@/components/torneios/pix-instrucoes";
 import { formatarDataCurta, formatarPreco } from "@/lib/format";
+import type { PixArena } from "@/components/gerenciamento/reserva-detalhe-painel";
 import type { MinhaInscricao } from "@/features/torneios/actions/listar-minhas-inscricoes";
 
 // Mesma semântica de cor das Minhas reservas (ver reserva-card.tsx):
@@ -15,7 +16,13 @@ const STATUS_INFO: Record<MinhaInscricao["status"], { label: string; className: 
   CANCELADA: { label: "Cancelada", className: "bg-muted text-muted-foreground" },
 };
 
-export function InscricaoCard({ inscricao }: { inscricao: MinhaInscricao }) {
+export function InscricaoCard({
+  inscricao,
+  pix,
+}: {
+  inscricao: MinhaInscricao;
+  pix: PixArena | null;
+}) {
   const info = STATUS_INFO[inscricao.status];
   const { torneio } = inscricao.categoria;
 
@@ -58,7 +65,7 @@ export function InscricaoCard({ inscricao }: { inscricao: MinhaInscricao }) {
           {inscricao.atletas.map((a) => a.nome).join(" · ")} · {formatarPreco(inscricao.valorCentavos)}
         </p>
 
-        {inscricao.status === "PENDENTE" && <PixInstrucoes />}
+        {inscricao.status === "PENDENTE" && <PixInstrucoes pix={pix} />}
         {inscricao.status !== "CANCELADA" && (
           <CancelarInscricaoBotao inscricaoId={inscricao.id} />
         )}

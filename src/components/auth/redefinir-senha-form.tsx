@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AlertCircle } from "lucide-react";
+import { useArena } from "@/components/arena-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,6 +25,7 @@ function traduzirErro(codigo: string | undefined, fallback: string) {
 
 export function RedefinirSenhaForm({ token }: { token?: string }) {
   const router = useRouter();
+  const arena = useArena();
   const [senha, setSenha] = useState("");
   const [confirmarSenha, setConfirmarSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -78,7 +80,7 @@ export function RedefinirSenhaForm({ token }: { token?: string }) {
           Criar nova senha
         </h1>
         <p className="text-sm text-muted-foreground">
-          Escolha a nova senha da sua conta na Arena JR.
+          Escolha a nova senha da sua conta na {arena.nome}.
         </p>
       </div>
 

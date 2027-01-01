@@ -5,11 +5,12 @@ import { Trophy } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { InscricaoCard } from "@/components/torneios/inscricao-card";
+import { getArenaAtual, pixDaArena } from "@/lib/arena";
 import { getSessaoAtual } from "@/lib/get-session";
 import { listarMinhasInscricoes } from "@/features/torneios/actions/listar-minhas-inscricoes";
 
 export const metadata: Metadata = {
-  title: "Minhas inscrições | Arena JR",
+  title: "Minhas inscrições",
 };
 
 export default async function MinhasInscricoesPage() {
@@ -18,7 +19,11 @@ export default async function MinhasInscricoesPage() {
     redirect("/entrar?redirect=/minhas-inscricoes");
   }
 
-  const inscricoes = await listarMinhasInscricoes(sessao.user.id);
+  const [inscricoes, arena] = await Promise.all([
+    listarMinhasInscricoes(sessao.user.id),
+    getArenaAtual(),
+  ]);
+  const pix = pixDaArena(arena);
 
   const ativas = inscricoes
     .filter((i) => i.status !== "CANCELADA")
@@ -56,7 +61,7 @@ export default async function MinhasInscricoesPage() {
               </p>
             ) : (
               ativas.map((inscricao) => (
-                <InscricaoCard key={inscricao.id} inscricao={inscricao} />
+                <InscricaoCard key={inscricao.id} inscricao={inscricao} pix={pix} />
               ))
             )}
           </TabsContent>
@@ -68,7 +73,7 @@ export default async function MinhasInscricoesPage() {
               </p>
             ) : (
               canceladas.map((inscricao) => (
-                <InscricaoCard key={inscricao.id} inscricao={inscricao} />
+                <InscricaoCard key={inscricao.id} inscricao={inscricao} pix={pix} />
               ))
             )}
           </TabsContent>

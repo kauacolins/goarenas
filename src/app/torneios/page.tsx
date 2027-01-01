@@ -10,7 +10,7 @@ import { formatarDataCurta } from "@/lib/format";
 import { estaComInscricoesAbertas, infoStatusTorneioPublico } from "@/lib/torneio";
 
 export const metadata: Metadata = {
-  title: "Torneios | Arena JR",
+  title: "Torneios",
 };
 
 // Card do torneio (skill catalog-ui): foto em proporção fixa com fallback,

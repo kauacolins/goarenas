@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { getArenaAtual } from "@/lib/arena";
 import { exigirAdmin } from "@/lib/require-admin";
 import { dataParaISO } from "@/lib/format";
 import { obterModeloEvento, type ParametroModelo, type ValoresEvento } from "../modelos";
@@ -47,10 +48,13 @@ export async function prepararModeloEvento(
     ? await prisma.produto.findUnique({ where: { tipo: "DAY_USE" }, select: { precoCentavos: true } })
     : null;
 
+  const arena = await getArenaAtual();
+
   return {
     tipo: "valores",
     nomeModelo: modelo.nome,
     valores: modelo.valores({
+      nomeArena: arena.nome,
       hojeISO: dataParaISO(new Date()),
       precoDayUseCentavos: dayUse?.precoCentavos ?? null,
       opcao,

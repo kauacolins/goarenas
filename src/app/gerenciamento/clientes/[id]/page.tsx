@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { obterCliente } from "@/features/usuarios/actions/obter-cliente";
 import { ClienteDetalhe } from "@/components/gerenciamento/clientes/cliente-detalhe";
 import { ehFiltroConsumo } from "@/components/gerenciamento/clientes/filtros-consumo";
-import { PIX_CHAVE_ARENA, PIX_TITULAR_ARENA, SITE_URL } from "@/lib/constants";
+import { getArenaAtual, pixDaArena } from "@/lib/arena";
+import { SITE_URL } from "@/lib/constants";
 
 // Detalhe do cliente aberto pelo card em /gerenciamento/clientes: consumo
 // e mensagens prontas pro WhatsApp.
@@ -14,7 +15,7 @@ export default async function ClientePage({
   searchParams: Promise<{ tipo?: string }>;
 }) {
   const [{ id }, { tipo }] = await Promise.all([params, searchParams]);
-  const detalhe = await obterCliente(id);
+  const [detalhe, arena] = await Promise.all([obterCliente(id), getArenaAtual()]);
   if (!detalhe) notFound();
 
   return (
@@ -22,7 +23,7 @@ export default async function ClientePage({
       detalhe={detalhe}
       filtroInicial={ehFiltroConsumo(tipo) ? tipo : "todos"}
       siteUrl={SITE_URL}
-      pix={PIX_CHAVE_ARENA && PIX_TITULAR_ARENA ? { chave: PIX_CHAVE_ARENA, titular: PIX_TITULAR_ARENA } : null}
+      pix={pixDaArena(arena)}
     />
   );
 }

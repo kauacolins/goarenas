@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { LogoArena } from "@/components/logo-arena";
 import { redirect } from "next/navigation";
 import { CalendarPlus, ShoppingBag } from "lucide-react";
 import { exigirAdmin } from "@/lib/require-admin";
@@ -33,22 +33,7 @@ export default async function GerenciamentoLayout({
             href="/"
             className="flex items-center rounded-md bg-white p-1 md:hidden dark:bg-transparent dark:p-0"
           >
-            <Image
-              src="/logo.png"
-              alt="Arena JR"
-              width={160}
-              height={53}
-              priority
-              className="h-7 w-auto dark:hidden"
-            />
-            <Image
-              src="/logo_branca.png"
-              alt="Arena JR"
-              width={160}
-              height={53}
-              priority
-              className="hidden h-7 w-auto dark:block"
-            />
+            <LogoArena width={160} height={53} priority className="h-7 w-auto" />
           </Link>
           <div className="hidden md:block">
             <TituloPagina />

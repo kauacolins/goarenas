@@ -1,4 +1,4 @@
-export const metadata = { title: "Termos de uso | Arena JR" };
+export const metadata = { title: "Termos de uso" };
 
 export default function TermosPage() {
   return (

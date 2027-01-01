@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CalendarClock, Ticket, Users } from "lucide-react";
+import { getArenaAtual, pixDaArena } from "@/lib/arena";
 import { getSessaoAtual } from "@/lib/get-session";
 import { obterTorneioPublico } from "@/features/torneios/actions/obter-torneio-publico";
 import { InscricaoForm } from "@/components/torneios/inscricao-form";
@@ -11,7 +12,7 @@ import { estaComInscricoesAbertas } from "@/lib/torneio";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Inscrição | Arena JR",
+  title: "Inscrição",
 };
 
 export default async function InscricaoPage({
@@ -26,7 +27,7 @@ export default async function InscricaoPage({
     redirect(`/entrar?redirect=/torneios/${slug}/inscrever/${categoriaId}`);
   }
 
-  const torneio = await obterTorneioPublico(slug);
+  const [torneio, arena] = await Promise.all([obterTorneioPublico(slug), getArenaAtual()]);
   if (!torneio) notFound();
   const categoria = torneio.categorias.find((c) => c.id === categoriaId);
   if (!categoria) notFound();
@@ -104,6 +105,7 @@ export default async function InscricaoPage({
           valorCentavos={categoria.valorCentavos}
           nomeUsuario={usuario.name}
           telefoneUsuario={usuario.telefone ?? ""}
+          pix={pixDaArena(arena)}
         />
       )}
     </div>

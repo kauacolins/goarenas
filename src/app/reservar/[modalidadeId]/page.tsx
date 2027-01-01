@@ -10,7 +10,8 @@ import { obterModalidadeResumo } from "@/features/modalidades/actions/listar-mod
 import { listarHorariosDisponiveisPorModalidade } from "@/features/reservas/actions/listar-horarios-disponiveis-modalidade";
 import { FOTO_POR_MODALIDADE } from "@/lib/mock-data";
 import { adicionarDias, diaSemanaDaData } from "@/lib/datas";
-import { TIME_ZONE, JANELA_MAXIMA_DIAS } from "@/lib/constants";
+import { TIME_ZONE } from "@/lib/constants";
+import { getArenaAtual } from "@/lib/arena";
 import { formatarPreco } from "@/lib/format";
 
 // Dias (0=domingo...6=sábado) em que ao menos uma quadra dessa modalidade abre.
@@ -32,14 +33,17 @@ export async function generateMetadata({
   params: Promise<{ modalidadeId: string }>;
 }): Promise<Metadata> {
   const { modalidadeId } = await params;
-  const modalidade = await obterModalidadeResumo(modalidadeId);
+  const [modalidade, arena] = await Promise.all([
+    obterModalidadeResumo(modalidadeId),
+    getArenaAtual(),
+  ]);
   if (!modalidade) return {};
 
-  const descricao = `A partir de ${formatarPreco(modalidade.precoDesdeCentavos)} por hora. Reserve seu horário de ${modalidade.nome} na Arena JR.`;
+  const descricao = `A partir de ${formatarPreco(modalidade.precoDesdeCentavos)} por hora. Reserve seu horário de ${modalidade.nome} na ${arena.nome}.`;
   const foto = FOTO_POR_MODALIDADE[modalidade.nome.toLowerCase()];
 
   return {
-    title: `${modalidade.nome} | Arena JR`,
+    title: modalidade.nome,
     description: descricao,
     openGraph: {
       title: modalidade.nome,
@@ -58,14 +62,17 @@ export default async function ReservarModalidadePage({
 }) {
   const { modalidadeId } = await params;
   const { data, hora } = await searchParams;
-  const modalidade = await obterModalidadeResumo(modalidadeId);
+  const [modalidade, arena] = await Promise.all([
+    obterModalidadeResumo(modalidadeId),
+    getArenaAtual(),
+  ]);
   if (!modalidade) notFound();
 
   const hojeISO = formatInTimeZone(new Date(), TIME_ZONE, "yyyy-MM-dd");
   const diasAbertos = await diasAbertosPorModalidade(modalidadeId);
 
   const dias: DiaDisponivel[] = Array.from(
-    { length: JANELA_MAXIMA_DIAS },
+    { length: arena.janelaMaximaDias },
     (_, i) => {
       const dataISO = adicionarDias(hojeISO, i);
       const diaSemana = diaSemanaDaData(dataISO);
@@ -90,7 +97,7 @@ export default async function ReservarModalidadePage({
         {foto ? (
           <Image
             src={foto}
-            alt={`Quadra de ${modalidade.nome} na Arena JR`}
+            alt={`Quadra de ${modalidade.nome} na ${arena.nome}`}
             fill
             priority
             sizes="(min-width: 768px) 768px, 100vw"

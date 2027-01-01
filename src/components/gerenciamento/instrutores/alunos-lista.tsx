@@ -24,6 +24,7 @@ import { BuscarCliente } from "@/components/gerenciamento/balcao/buscar-cliente"
 import { SeletorMetodo } from "@/components/gerenciamento/balcao/seletor-metodo";
 import { CabecalhoLista } from "@/components/gerenciamento/cabecalho-lista";
 import { CampoBusca, SemResultadoBusca } from "@/components/gerenciamento/campo-busca";
+import { useArena } from "@/components/arena-provider";
 import { MensagemClienteMenu } from "@/components/gerenciamento/clientes/mensagem-cliente-menu";
 import { modelosMensagemAluno } from "@/components/gerenciamento/instrutores/mensagens-aluno";
 import type { PixArena } from "@/components/gerenciamento/reserva-detalhe-painel";
@@ -94,6 +95,7 @@ export function AlunosLista({
   pix: PixArena | null;
 }) {
   const router = useRouter();
+  const arena = useArena();
   const [modo, setModo] = useState<Modo | null>(null);
   const [aluno, setAluno] = useState<AlunoLinha | null>(null);
   const [cliente, setCliente] = useState<{ id: string; nome: string } | null>(null);
@@ -270,6 +272,7 @@ export function AlunosLista({
                 const situacao = situacaoCard(a);
                 const validoAte = a.validoAte ? new Date(a.validoAte) : null;
                 const modelos = modelosMensagemAluno({
+                  nomeArena: arena.nome,
                   nome: a.cliente.nome,
                   instrutor: instrutor.nome,
                   plano: a.planoAula.nome,

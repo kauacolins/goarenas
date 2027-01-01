@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
+import { LogoArena } from "@/components/logo-arena";
 import { EntrarForm } from "@/components/auth/entrar-form";
 import { googleAuthHabilitado } from "@/lib/auth";
 import { resolverContatoReserva } from "@/features/reservas/actions/resolver-contato-reserva";
 
 export const metadata: Metadata = {
-  title: "Entrar | Arena JR",
+  title: "Entrar",
 };
 
 export default async function EntrarPage({
@@ -28,22 +28,7 @@ export default async function EntrarPage({
         href="/"
         className="flex self-center items-center rounded-md bg-white p-1.5 dark:bg-transparent dark:p-0"
       >
-        <Image
-          src="/logo.png"
-          alt="Arena JR"
-          width={240}
-          height={80}
-          priority
-          className="h-10 w-auto dark:hidden"
-        />
-        <Image
-          src="/logo_branca.png"
-          alt="Arena JR"
-          width={240}
-          height={80}
-          priority
-          className="hidden h-10 w-auto dark:block"
-        />
+        <LogoArena priority className="h-10 w-auto" />
       </Link>
       <EntrarForm
         googleHabilitado={googleAuthHabilitado}

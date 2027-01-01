@@ -1,7 +1,7 @@
 import { obterAgendaDia } from "@/features/gerenciamento/actions/obter-agenda-dia";
 import { listarQuadrasAdmin } from "@/features/quadras/actions/listar-quadras-admin";
 import { dataParaISO } from "@/lib/format";
-import { PIX_CHAVE_ARENA, PIX_TITULAR_ARENA } from "@/lib/constants";
+import { getArenaAtual, pixDaArena } from "@/lib/arena";
 import { AgendaDoDia } from "@/components/gerenciamento/agenda-do-dia";
 import { NavegacaoDia } from "@/components/gerenciamento/balcao/navegacao-dia";
 
@@ -15,9 +15,10 @@ export default async function AgendaPage({
   const hojeISO = dataParaISO(new Date());
   const dataISO = data && /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : hojeISO;
 
-  const [agenda, quadrasAdmin] = await Promise.all([
+  const [agenda, quadrasAdmin, arena] = await Promise.all([
     obterAgendaDia(dataISO),
     listarQuadrasAdmin(),
+    getArenaAtual(),
   ]);
 
   return (
@@ -27,11 +28,7 @@ export default async function AgendaPage({
         agenda={agenda}
         hojeISO={hojeISO}
         quadrasAdmin={quadrasAdmin}
-        pix={
-          PIX_CHAVE_ARENA && PIX_TITULAR_ARENA
-            ? { chave: PIX_CHAVE_ARENA, titular: PIX_TITULAR_ARENA }
-            : null
-        }
+        pix={pixDaArena(arena)}
         navegacao={
           <NavegacaoDia
             basePath="/gerenciamento/agenda"

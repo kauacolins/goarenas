@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClienteForm } from "@/components/gerenciamento/equipe/cliente-form";
+import { useArena } from "@/components/arena-provider";
 import { modelosMensagemCliente } from "@/components/gerenciamento/clientes/mensagens-cliente";
 import { FILTROS_CONSUMO, type FiltroConsumo } from "@/components/gerenciamento/clientes/filtros-consumo";
 import type { PixArena } from "@/components/gerenciamento/reserva-detalhe-painel";
@@ -77,7 +78,8 @@ function EnviarMensagem({
   siteUrl: string;
   pix: PixArena | null;
 }) {
-  const modelos = modelosMensagemCliente(cliente.name, siteUrl, {
+  const arena = useArena();
+  const modelos = modelosMensagemCliente(arena.nome, cliente.name, siteUrl, {
     emAberto: detalhe.emAberto,
     proximaReserva: detalhe.proximaReserva,
     mensalAtivoAte: detalhe.mensalAtivoAte,

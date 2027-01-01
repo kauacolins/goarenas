@@ -23,7 +23,7 @@ import { SeletorDuracao } from "@/components/reservas/seletor-duracao";
 import { BuscarCliente } from "@/components/gerenciamento/balcao/buscar-cliente";
 import { formatarDataExtensaISO } from "@/lib/datas";
 import { formatarTelefone } from "@/lib/format";
-import { DURACAO_MINIMA_MIN } from "@/lib/constants";
+import { useArena } from "@/components/arena-provider";
 import { listarHorariosDisponiveis, type Slot } from "@/features/reservas/actions/listar-horarios-disponiveis";
 import { criarReservaAdmin } from "@/features/reservas/actions/criar-reserva-admin";
 import type { ClienteBalcao } from "@/features/clientes/actions/buscar-clientes";
@@ -53,6 +53,7 @@ export function NovaReservaDialog({
   dataISO: string;
   onCriada: (quadraId: string, bloco: AgendaBloco) => void;
 }) {
+  const { duracaoMinimaMin } = useArena().regras;
   const quadrasAtivas = useMemo(() => quadras.filter((q) => q.ativa), [quadras]);
 
   const [quadraId, setQuadraId] = useState(quadrasAtivas[0]?.id ?? "");
@@ -60,7 +61,7 @@ export function NovaReservaDialog({
   const [slots, setSlots] = useState<Slot[]>([]);
   const [carregandoSlots, setCarregandoSlots] = useState(false);
   const [slotSelecionado, setSlotSelecionado] = useState<Slot | null>(null);
-  const [duracao, setDuracao] = useState(DURACAO_MINIMA_MIN);
+  const [duracao, setDuracao] = useState(duracaoMinimaMin);
   const [cliente, setCliente] = useState<ClienteBalcao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, startTransition] = useTransition();
@@ -73,7 +74,7 @@ export function NovaReservaDialog({
     if (!aberto) return;
     setQuadraId(quadrasAtivas[0]?.id ?? "");
     setSlotSelecionado(null);
-    setDuracao(DURACAO_MINIMA_MIN);
+    setDuracao(duracaoMinimaMin);
     setCliente(null);
     setErro(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -116,7 +117,7 @@ export function NovaReservaDialog({
 
   function selecionarSlot(slot: Slot) {
     setSlotSelecionado(slot);
-    setDuracao(DURACAO_MINIMA_MIN);
+    setDuracao(duracaoMinimaMin);
   }
 
   // Não é um <form>: o cadastro rápido do BuscarCliente já é um form, e
@@ -245,7 +246,7 @@ export function NovaReservaDialog({
                 ) : null}
               </div>
 
-              {slotSelecionado && slotSelecionado.duracaoMaximaMinutos > DURACAO_MINIMA_MIN && (
+              {slotSelecionado && slotSelecionado.duracaoMaximaMinutos > duracaoMinimaMin && (
                 <div>
                   <p className="mb-1.5 text-xs font-medium text-muted-foreground">
                     Duração
