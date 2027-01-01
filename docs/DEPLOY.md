@@ -1,5 +1,7 @@
 # Deploy e bancos
 
+As regras de dados por arena estão em [GOARENAS.md](GOARENAS.md).
+
 ## Ambientes
 
 Cada ambiente tem o próprio banco, definido pelo `DATABASE_URL`:
@@ -33,6 +35,14 @@ Pular migrations não isola os dados: enquanto o Preview usar o `DATABASE_URL` d
 Sem isso, o preview de um PR com migration roda com o banco antigo. O build pode até falhar, porque o layout raiz consulta os eventos durante o build.
 
 O branch `preview` é compartilhado entre os PRs. Se ele ficar com migration de um PR abandonado, use "Reset from parent" no Neon para voltar ao estado do principal.
+
+## Se uma migration falhar
+
+O Prisma não roda a migration numa transação. Quando ela altera dados e várias tabelas, coloque `BEGIN;` e `COMMIT;` no SQL, para uma falha desfazer tudo. Depois de corrigir a causa, libere a nova tentativa e refaça o deploy:
+
+```
+npx prisma migrate resolve --rolled-back <nome_da_migration>
+```
 
 ## Checklist antes do merge de um PR com migration
 

@@ -13,13 +13,14 @@ type Resultado = { ok: true } | { ok: false; erro: string };
 
 async function comandaAberta(tx: Tx, comandaId: string) {
   // Trava a linha: dois operadores lançando na mesma comanda não perdem o total.
-  const [comanda] = await tx.$queryRaw<{ id: string; status: string }[]>`
-    SELECT "id", "status" FROM "Comanda" WHERE "id" = ${comandaId} FOR UPDATE`;
+  const [comanda] = await tx.$queryRaw<{ id: string; status: string; arenaId: string }[]>`
+    SELECT "id", "status", "arenaId" FROM "Comanda" WHERE "id" = ${comandaId} FOR UPDATE`;
   if (!comanda) return { ok: false as const, erro: "Comanda não encontrada." };
   if (comanda.status !== "ABERTA") {
     return { ok: false as const, erro: "Essa comanda já foi fechada." };
   }
-  return { ok: true as const };
+  // O item herda a arena da comanda.
+  return { ok: true as const, arenaId: comanda.arenaId };
 }
 
 // Regra 2: total = soma de quantidade × preço congelado. Soma e grava numa
@@ -42,6 +43,7 @@ async function recalcularTotal(tx: Tx, comandaId: string) {
 // o operador acrescenta algo que diferencie ("João do vôlei").
 export async function abrirComanda(
   tx: Tx,
+  arenaId: string,
   nomeDigitado: string
 ): Promise<{ ok: true; comandaId: string } | { ok: false; erro: string; existenteId?: string }> {
   const nome = nomeDigitado.trim().replace(/\s+/g, " ");
@@ -57,7 +59,7 @@ export async function abrirComanda(
       existenteId: repetida.id,
     };
   }
-  const comanda = await tx.comanda.create({ data: { nome } });
+  const comanda = await tx.comanda.create({ data: { arenaId, nome } });
   return { ok: true, comandaId: comanda.id };
 }
 
@@ -65,8 +67,8 @@ export async function abrirComanda(
 // tudo na mesma transação (ver vender-avulso.ts). Como fecha na hora, não
 // passa pela regra 1 (nome único entre as abertas) — "Venda avulsa" pode
 // repetir, cada registro já nasce e morre fechado.
-export async function abrirVendaAvulsa(tx: Tx): Promise<{ comandaId: string }> {
-  const comanda = await tx.comanda.create({ data: { nome: "Venda avulsa" } });
+export async function abrirVendaAvulsa(tx: Tx, arenaId: string): Promise<{ comandaId: string }> {
+  const comanda = await tx.comanda.create({ data: { arenaId, nome: "Venda avulsa" } });
   return { comandaId: comanda.id };
 }
 
@@ -140,6 +142,7 @@ export async function lancarItensBar(
     } else {
       await tx.itemComanda.create({
         data: {
+          arenaId: aberta.arenaId,
           comandaId,
           tipo: "BAR",
           descricao: produto.nome,
@@ -208,12 +211,18 @@ export async function adicionarDayUse(
   const cliente = await tx.cliente.findUnique({ where: { id: clienteId } });
   if (!cliente) return { ok: false, erro: "Cliente não encontrado." };
 
-  const resultado = await criarPasseDayUse(tx, { clienteId, dataISO, agora });
+  const resultado = await criarPasseDayUse(tx, {
+    arenaId: aberta.arenaId,
+    clienteId,
+    dataISO,
+    agora,
+  });
   if (!resultado.ok) return resultado;
 
   const { passe } = resultado;
   await tx.itemComanda.create({
     data: {
+      arenaId: aberta.arenaId,
       comandaId,
       tipo: "DAY_USE",
       descricao: passe.cobertoPeloPlano
@@ -255,6 +264,7 @@ export async function adicionarReserva(
 
   await tx.itemComanda.create({
     data: {
+      arenaId: aberta.arenaId,
       comandaId,
       tipo: "RESERVA",
       descricao: `${reserva.quadra.nome} · ${formatarHora(reserva.inicio)}–${formatarHora(reserva.fim)}`,

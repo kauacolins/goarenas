@@ -39,7 +39,7 @@ export async function criarBloqueio(
   }
 
   await prisma.bloqueio.create({
-    data: { quadraId, inicio, fim, motivo: motivo || null },
+    data: { arenaId: quadra.arenaId, quadraId, inicio, fim, motivo: motivo || null },
   });
 
   revalidatePath("/gerenciamento/agenda");

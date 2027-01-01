@@ -1,13 +1,15 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { getArenaAtual } from "@/lib/arena";
 
 // Página pública /torneios/[slug]: categorias com os inscritos (só nome,
 // nunca celular — isso só o admin vê, em listarInscritos). Rascunho e
 // cancelado não têm página pública.
 export async function obterTorneioPublico(slug: string) {
+  const arena = await getArenaAtual();
   return prisma.torneio.findFirst({
-    where: { slug, status: { notIn: ["RASCUNHO", "CANCELADO"] } },
+    where: { arenaId: arena.id, slug, status: { notIn: ["RASCUNHO", "CANCELADO"] } },
     include: {
       categorias: {
         orderBy: [{ modalidade: { nome: "asc" } }, { ordem: "asc" }],

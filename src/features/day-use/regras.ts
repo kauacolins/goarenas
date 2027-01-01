@@ -29,11 +29,17 @@ export type CriarPasseResultado =
 // lançamentos simultâneos pra não estourar o limite.
 export async function criarPasseDayUse(
   tx: Tx,
-  { clienteId, dataISO, agora }: { clienteId: string; dataISO: string; agora: Date }
+  { arenaId, clienteId, dataISO, agora }: {
+    arenaId: string;
+    clienteId: string;
+    dataISO: string;
+    agora: Date;
+  }
 ): Promise<CriarPasseResultado> {
   const [produto] = await tx.$queryRaw<
     { id: string; precoCentavos: number; limiteDiario: number | null; ativo: boolean }[]
-  >`SELECT "id", "precoCentavos", "limiteDiario", "ativo" FROM "Produto" WHERE "tipo" = 'DAY_USE' FOR UPDATE`;
+  >`SELECT "id", "precoCentavos", "limiteDiario", "ativo" FROM "Produto"
+    WHERE "arenaId" = ${arenaId} AND "tipo" = 'DAY_USE' FOR UPDATE`;
   if (!produto || !produto.ativo) {
     return { ok: false, erro: "Day use indisponível no momento." };
   }
@@ -59,6 +65,7 @@ export async function criarPasseDayUse(
 
   const passe = await tx.passeDayUse.create({
     data: {
+      arenaId,
       produtoId: produto.id,
       clienteId,
       data: dataISO,

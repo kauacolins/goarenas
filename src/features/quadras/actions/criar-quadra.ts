@@ -11,7 +11,8 @@ export type CriarQuadraResultado = { ok: true; quadraId: string } | { ok: false;
 export async function criarQuadra(
   input: CriarQuadraInput
 ): Promise<CriarQuadraResultado> {
-  if (!(await exigirAdmin())) {
+  const equipe = await exigirAdmin();
+  if (!equipe) {
     return { ok: false, erro: "Sem permissão." };
   }
 
@@ -31,6 +32,7 @@ export async function criarQuadra(
 
   const quadra = await prisma.quadra.create({
     data: {
+      arenaId: equipe.arenaId,
       nome,
       descricao: descricao || null,
       fotoUrl: fotoUrl || null,

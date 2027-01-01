@@ -30,14 +30,14 @@ export async function bloquearQuadraTorneio(
   }
 
   const [torneio, quadra] = await Promise.all([
-    prisma.torneio.findUnique({ where: { id: torneioId }, select: { id: true } }),
+    prisma.torneio.findUnique({ where: { id: torneioId }, select: { arenaId: true } }),
     prisma.quadra.findUnique({ where: { id: quadraId }, select: { id: true } }),
   ]);
   if (!torneio) return { ok: false, erro: "Torneio não encontrado." };
   if (!quadra) return { ok: false, erro: "Quadra não encontrada." };
 
   await prisma.bloqueio.create({
-    data: { quadraId, torneioId, inicio, fim, motivo: motivo || null },
+    data: { arenaId: torneio.arenaId, quadraId, torneioId, inicio, fim, motivo: motivo || null },
   });
 
   revalidatePath(`/gerenciamento/torneios/${torneioId}`);

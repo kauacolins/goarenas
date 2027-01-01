@@ -12,14 +12,17 @@ export type AbrirComandaResultado =
 
 // RF32: abrir comanda digitando só o nome, com aviso de nome repetido.
 export async function abrirComanda(nome: string): Promise<AbrirComandaResultado> {
-  if (!(await exigirAdmin())) return { ok: false, erro: "Sem permissão." };
+  const equipe = await exigirAdmin();
+  if (!equipe) return { ok: false, erro: "Sem permissão." };
 
   const parsed = abrirComandaSchema.safeParse({ nome });
   if (!parsed.success) {
     return { ok: false, erro: parsed.error.issues[0]?.message ?? "Dados inválidos." };
   }
 
-  const resultado = await prisma.$transaction((tx) => abrirComandaTx(tx, parsed.data.nome));
+  const resultado = await prisma.$transaction((tx) =>
+    abrirComandaTx(tx, equipe.arenaId, parsed.data.nome)
+  );
   if (resultado.ok) revalidatePath("/gerenciamento/comandas");
   return resultado;
 }

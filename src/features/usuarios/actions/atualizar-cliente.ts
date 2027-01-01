@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { exigirAdmin } from "@/lib/require-admin";
-import { Role } from "@/app/generated/prisma/enums";
 import { atualizarClienteSchema, type AtualizarClienteInput } from "../schema";
 
 export type AtualizarClienteResultado = { ok: true } | { ok: false; erro: string };
@@ -15,7 +14,8 @@ export type AtualizarClienteResultado = { ok: true } | { ok: false; erro: string
 export async function atualizarCliente(
   input: AtualizarClienteInput
 ): Promise<AtualizarClienteResultado> {
-  if (!(await exigirAdmin())) {
+  const equipe = await exigirAdmin();
+  if (!equipe) {
     return { ok: false, erro: "Sem permissão." };
   }
 
@@ -25,8 +25,11 @@ export async function atualizarCliente(
   }
   const { usuarioId, nome, email, telefone } = parsed.data;
 
-  const usuario = await prisma.user.findUnique({ where: { id: usuarioId } });
-  if (!usuario || usuario.removidoEm || usuario.role !== Role.CLIENT) {
+  const usuario = await prisma.user.findFirst({
+    where: { id: usuarioId, membros: { none: { arenaId: equipe.arenaId } } },
+    select: { id: true },
+  });
+  if (!usuario) {
     return { ok: false, erro: "Cliente não encontrado." };
   }
 

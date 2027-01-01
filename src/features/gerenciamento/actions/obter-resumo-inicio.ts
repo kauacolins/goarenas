@@ -8,7 +8,8 @@ import { TIME_ZONE } from "@/lib/constants";
 // Números que aparecem nos atalhos da tela inicial do gerenciamento: só
 // contagens, pra a página abrir rápido.
 export async function obterResumoInicio(hojeISO: string) {
-  if (!(await exigirAdmin())) return null;
+  const equipe = await exigirAdmin();
+  if (!equipe) return null;
 
   const inicioDia = fromZonedTime(`${hojeISO}T00:00:00`, TIME_ZONE);
   const fimDia = fromZonedTime(`${hojeISO}T23:59:59`, TIME_ZONE);
@@ -23,7 +24,10 @@ export async function obterResumoInicio(hojeISO: string) {
     prisma.reserva.count({ where: reservasHoje }),
     prisma.reserva.count({ where: { ...reservasHoje, pago: false } }),
     prisma.passeDayUse.count({ where: { data: hojeISO, canceladoEm: null } }),
-    prisma.produto.findUnique({ where: { tipo: "DAY_USE" }, select: { limiteDiario: true } }),
+    prisma.produto.findUnique({
+      where: { arenaId_tipo: { arenaId: equipe.arenaId, tipo: "DAY_USE" } },
+      select: { limiteDiario: true },
+    }),
   ]);
 
   return {

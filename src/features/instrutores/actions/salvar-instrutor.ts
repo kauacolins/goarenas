@@ -15,7 +15,8 @@ type Resultado = { ok: true; id: string } | { ok: false; erro: string };
 // Cadastro do instrutor (só admin). Sem exclusão: pra tirar da lista,
 // desativa — e só dá com nenhum aluno ativo.
 export async function salvarInstrutor(input: SalvarInstrutorInput): Promise<Resultado> {
-  if (!(await exigirSomenteAdmin())) return { ok: false, erro: "Só o admin altera instrutores." };
+  const equipe = await exigirSomenteAdmin();
+  if (!equipe) return { ok: false, erro: "Só o admin altera instrutores." };
 
   const parsed = salvarInstrutorSchema.safeParse(input);
   if (!parsed.success) {
@@ -36,7 +37,7 @@ export async function salvarInstrutor(input: SalvarInstrutorInput): Promise<Resu
     return { ok: true, id: atualizado.id };
   }
 
-  const criado = await prisma.instrutor.create({ data: dados });
+  const criado = await prisma.instrutor.create({ data: { ...dados, arenaId: equipe.arenaId } });
   revalidatePath("/gerenciamento/instrutores");
   return { ok: true, id: criado.id };
 }
@@ -59,8 +60,13 @@ export async function salvarPlanoAula(input: SalvarPlanoAulaInput): Promise<Resu
     await prisma.planoAula.update({ where: { id: planoId }, data: { nome, precoCentavos, duracaoDias, ativo } });
     id = planoId;
   } else {
+    const instrutor = await prisma.instrutor.findUnique({
+      where: { id: instrutorId },
+      select: { arenaId: true },
+    });
+    if (!instrutor) return { ok: false, erro: "Instrutor não encontrado." };
     const criado = await prisma.planoAula.create({
-      data: { instrutorId, nome, precoCentavos, duracaoDias, ativo },
+      data: { arenaId: instrutor.arenaId, instrutorId, nome, precoCentavos, duracaoDias, ativo },
     });
     id = criado.id;
   }

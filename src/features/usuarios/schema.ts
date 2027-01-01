@@ -17,7 +17,7 @@ export const criarUsuarioSchema = z.object({
     .optional()
     .or(z.literal("")),
   senha: z.string().min(8, "A senha precisa ter pelo menos 8 caracteres.").max(128),
-  role: papelEquipeSchema,
+  papel: papelEquipeSchema,
 });
 
 export const atualizarUsuarioSchema = z.object({
@@ -30,7 +30,7 @@ export const atualizarUsuarioSchema = z.object({
     .regex(/^\d{8,11}$/, "Telefone inválido.")
     .optional()
     .or(z.literal("")),
-  role: papelEquipeSchema,
+  papel: papelEquipeSchema,
 });
 
 export type CriarUsuarioInput = z.infer<typeof criarUsuarioSchema>;

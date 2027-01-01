@@ -21,7 +21,8 @@ export async function salvarProdutoBar(
   input: SalvarProdutoBarInput,
   foto?: File | null
 ): Promise<Resultado> {
-  if (!(await exigirSomenteAdmin())) return { ok: false, erro: "Só o admin altera produtos." };
+  const equipe = await exigirSomenteAdmin();
+  if (!equipe) return { ok: false, erro: "Só o admin altera produtos." };
 
   const parsed = salvarProdutoBarSchema.safeParse(input);
   if (!parsed.success) {
@@ -58,7 +59,11 @@ export async function salvarProdutoBar(
   // manter a que o produto já tinha, mesmo que a opção tenha sido desativada.
   if (categoria && categoria !== existente?.categoria) {
     const opcao = await prisma.selectOption.findFirst({
-      where: { nome: categoria, ativo: true, grupo: { chave: GRUPO_CATEGORIA_PRODUTO } },
+      where: {
+        nome: categoria,
+        ativo: true,
+        grupo: { arenaId: equipe.arenaId, chave: GRUPO_CATEGORIA_PRODUTO },
+      },
       select: { id: true },
     });
     if (!opcao) return { ok: false, erro: "Escolha uma categoria da lista." };
@@ -77,7 +82,10 @@ export async function salvarProdutoBar(
   if (produtoId) {
     await prisma.produtoBar.update({ where: { id: produtoId }, data, select: { id: true } });
   } else {
-    await prisma.produtoBar.create({ data, select: { id: true } });
+    await prisma.produtoBar.create({
+      data: { ...data, arenaId: equipe.arenaId },
+      select: { id: true },
+    });
   }
 
   revalidatePath("/gerenciamento/produtos");

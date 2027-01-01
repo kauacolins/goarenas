@@ -16,7 +16,8 @@ export async function salvarEvento(
   input: SalvarEventoInput,
   imagem?: File | null
 ): Promise<Resultado> {
-  if (!(await exigirAdmin())) return { ok: false, erro: "Sem permissão." };
+  const equipe = await exigirAdmin();
+  if (!equipe) return { ok: false, erro: "Sem permissão." };
 
   const parsed = salvarEventoSchema.safeParse(input);
   if (!parsed.success) {
@@ -67,7 +68,7 @@ export async function salvarEvento(
     if (!existente) return { ok: false, erro: "Evento não encontrado." };
     await prisma.evento.update({ where: { id: eventoId }, data });
   } else {
-    await prisma.evento.create({ data });
+    await prisma.evento.create({ data: { ...data, arenaId: equipe.arenaId } });
   }
 
   revalidatePath("/gerenciamento/eventos");

@@ -37,19 +37,19 @@ interface UsuarioFormValues {
   email: string;
   telefone: string;
   senha: string;
-  role: (typeof PAPEIS_EQUIPE)[number];
+  papel: (typeof PAPEIS_EQUIPE)[number];
 }
 
 function valoresIniciais(usuario: UsuarioAdmin | null): UsuarioFormValues {
   if (!usuario) {
-    return { nome: "", email: "", telefone: "", senha: "", role: Role.OPERATOR };
+    return { nome: "", email: "", telefone: "", senha: "", papel: Role.OPERATOR };
   }
   return {
     nome: usuario.name,
     email: usuario.email,
     telefone: usuario.telefone ?? "",
     senha: "",
-    role: usuario.role as (typeof PAPEIS_EQUIPE)[number],
+    papel: usuario.papel as (typeof PAPEIS_EQUIPE)[number],
   };
 }
 
@@ -84,14 +84,14 @@ export function UsuarioForm({
             nome: valores.nome,
             email: valores.email,
             telefone: valores.telefone,
-            role: valores.role,
+            papel: valores.papel,
           })
         : await criarUsuario({
             nome: valores.nome,
             email: valores.email,
             telefone: valores.telefone,
             senha: valores.senha,
-            role: valores.role,
+            papel: valores.papel,
           });
 
       if (!resultado.ok) {
@@ -165,14 +165,14 @@ export function UsuarioForm({
           )}
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="usuario-role">Papel</Label>
+            <Label htmlFor="usuario-papel">Papel</Label>
             <Select
-              value={valores.role}
+              value={valores.papel}
               onValueChange={(valor) =>
-                setValores((v) => ({ ...v, role: valor as (typeof PAPEIS_EQUIPE)[number] }))
+                setValores((v) => ({ ...v, papel: valor as (typeof PAPEIS_EQUIPE)[number] }))
               }
             >
-              <SelectTrigger id="usuario-role" className="h-9!">
+              <SelectTrigger id="usuario-papel" className="h-9!">
                 <SelectValue>{(valor: (typeof PAPEIS_EQUIPE)[number]) => LABEL_PAPEL[valor]}</SelectValue>
               </SelectTrigger>
               <SelectContent>

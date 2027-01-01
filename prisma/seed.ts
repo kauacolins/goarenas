@@ -11,7 +11,7 @@ const prisma = new PrismaClient({ adapter });
 // As regras de reserva usam os defaults do schema. PIX_CHAVE_ARENA e
 // PIX_TITULAR_ARENA são só o valor inicial: entram enquanto a arena não tem
 // Pix cadastrado.
-async function seedArena() {
+async function seedArena(): Promise<string> {
   const arena = await prisma.arena.upsert({
     where: { slug: "arenajr" },
     update: {},
@@ -30,6 +30,7 @@ async function seedArena() {
   }
 
   console.log(`Arena ${arena.nome} pronta.`);
+  return arena.id;
 }
 
 // Funcionamento padrão: todos os dias, 16:00 às 22:00.
@@ -39,15 +40,15 @@ const HORARIO_PADRAO = Array.from({ length: 7 }, (_, diaSemana) => ({
   fechaMin: 22 * 60,
 }));
 
-async function seedModalidades() {
+async function seedModalidades(arenaId: string) {
   const nomes = ["Beach Tennis", "Futevôlei", "Vôlei", "Queimada"];
 
   const modalidades = await Promise.all(
     nomes.map((nome) =>
       prisma.modalidade.upsert({
-        where: { nome },
+        where: { arenaId_nome: { arenaId, nome } },
         update: {},
-        create: { nome },
+        create: { arenaId, nome },
       })
     )
   );
@@ -56,6 +57,7 @@ async function seedModalidades() {
 }
 
 async function seedQuadra(
+  arenaId: string,
   nome: string,
   modalidadeIds: string[],
   opcoes: {
@@ -68,9 +70,9 @@ async function seedQuadra(
   const { precoHoraCentavos = 6000, descricao, fotoUrl, nomeAntigo } = opcoes;
 
   const existente =
-    (await prisma.quadra.findFirst({ where: { nome } })) ??
+    (await prisma.quadra.findFirst({ where: { arenaId, nome } })) ??
     (nomeAntigo
-      ? await prisma.quadra.findFirst({ where: { nome: nomeAntigo } })
+      ? await prisma.quadra.findFirst({ where: { arenaId, nome: nomeAntigo } })
       : null);
 
   const quadra = existente
@@ -86,6 +88,7 @@ async function seedQuadra(
       })
     : await prisma.quadra.create({
         data: {
+          arenaId,
           nome,
           precoHoraCentavos,
           descricao,
@@ -114,9 +117,9 @@ async function seedQuadra(
 
 // Admin inicial, com credenciais vindas do .env (SEED_ADMIN_*). Cria User +
 // Account "credential" direto via Prisma, no mesmo formato do Better Auth
-// (ver criarUsuario). Se a conta já existir, garante o papel ADMIN e
-// sincroniza a senha com o .env.
-async function seedAdmin() {
+// (ver criarUsuario), e o MembroArena ADMIN na arena. Se a conta já existir,
+// garante o papel e sincroniza a senha com o .env.
+async function seedAdmin(arenaId: string) {
   const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
   const senha = process.env.SEED_ADMIN_PASSWORD;
   const nome = process.env.SEED_ADMIN_NAME?.trim() || "Administrador";
@@ -134,8 +137,13 @@ async function seedAdmin() {
   await prisma.$transaction(async (tx) => {
     const user = await tx.user.upsert({
       where: { email },
-      update: { role: "ADMIN", removidoEm: null },
-      create: { name: nome, email, role: "ADMIN", emailVerified: true },
+      update: {},
+      create: { name: nome, email, emailVerified: true },
+    });
+    await tx.membroArena.upsert({
+      where: { userId_arenaId: { userId: user.id, arenaId } },
+      update: { papel: "ADMIN", removidoEm: null },
+      create: { userId: user.id, arenaId, papel: "ADMIN" },
     });
 
     const credencial = await tx.account.findFirst({
@@ -165,7 +173,7 @@ async function seedAdmin() {
 // conteúdo existe em prisma/sql/cardapio-bar.sql pra rodar direto no banco.
 // Categoria precisa bater com uma opção ativa do grupo categoria_produto
 // (Bebida/Comida, criadas na migration select_group_option).
-async function seedProdutosBar() {
+async function seedProdutosBar(arenaId: string) {
   const produtos: { nome: string; categoria: "Bebida" | "Comida"; precoCentavos: number }[] = [
     { nome: "Água", categoria: "Bebida", precoCentavos: 300 },
     { nome: "H2O", categoria: "Bebida", precoCentavos: 600 },
@@ -186,11 +194,11 @@ async function seedProdutosBar() {
   ];
 
   for (const produto of produtos) {
-    const existente = await prisma.produtoBar.findFirst({ where: { nome: produto.nome } });
+    const existente = await prisma.produtoBar.findFirst({ where: { arenaId, nome: produto.nome } });
     if (existente) {
       await prisma.produtoBar.update({ where: { id: existente.id }, data: produto });
     } else {
-      await prisma.produtoBar.create({ data: produto });
+      await prisma.produtoBar.create({ data: { ...produto, arenaId } });
     }
   }
 
@@ -198,12 +206,14 @@ async function seedProdutosBar() {
 }
 
 async function main() {
-  await seedArena();
-  await seedAdmin();
+  // Tudo abaixo é gravado dentro da arena "arenajr".
+  const arenaId = await seedArena();
+  await seedAdmin(arenaId);
 
-  const modalidades = await seedModalidades();
+  const modalidades = await seedModalidades(arenaId);
 
   await seedQuadra(
+    arenaId,
     "Quadra 1 - Beach Tennis",
     [modalidades["Beach Tennis"].id, modalidades["Queimada"].id],
     {
@@ -212,6 +222,7 @@ async function main() {
     }
   );
   await seedQuadra(
+    arenaId,
     "Quadra 2 - Beach Tennis",
     [modalidades["Beach Tennis"].id, modalidades["Queimada"].id],
     {
@@ -221,6 +232,7 @@ async function main() {
     }
   );
   await seedQuadra(
+    arenaId,
     "Quadra 3 - Multiuso",
     [modalidades["Futevôlei"].id, modalidades["Vôlei"].id],
     {
@@ -233,7 +245,7 @@ async function main() {
 
   console.log("Seed de quadras concluído.");
 
-  await seedProdutosBar();
+  await seedProdutosBar(arenaId);
 }
 
 main()

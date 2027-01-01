@@ -1,7 +1,7 @@
 -- Cardápio real do bar da Arena JR (folha colada na geladeira, 2026-10-28).
 -- Idempotente: atualiza o preço de quem já existe com o mesmo nome e insere
 -- o resto. Não mexe em outros produtos. Todos na categoria "Bebida"
--- (opção do grupo categoria_produto).
+-- (opção do grupo categoria_produto) e na arena "arenajr".
 -- Rodar: psql "$DATABASE_URL" -f prisma/sql/cardapio-bar.sql
 
 BEGIN;
@@ -29,11 +29,13 @@ INSERT INTO cardapio (nome, "precoCentavos") VALUES
 UPDATE "ProdutoBar" p
 SET "precoCentavos" = c."precoCentavos", categoria = 'Bebida', ativo = true
 FROM cardapio c
-WHERE p.nome = c.nome;
+WHERE p.nome = c.nome
+  AND p."arenaId" = (SELECT id FROM "Arena" WHERE slug = 'arenajr');
 
-INSERT INTO "ProdutoBar" (id, nome, categoria, "precoCentavos", ativo)
-SELECT gen_random_uuid()::text, c.nome, 'Bebida', c."precoCentavos", true
+INSERT INTO "ProdutoBar" (id, "arenaId", nome, categoria, "precoCentavos", ativo)
+SELECT gen_random_uuid()::text, a.id, c.nome, 'Bebida', c."precoCentavos", true
 FROM cardapio c
-WHERE NOT EXISTS (SELECT 1 FROM "ProdutoBar" p WHERE p.nome = c.nome);
+JOIN "Arena" a ON a.slug = 'arenajr'
+WHERE NOT EXISTS (SELECT 1 FROM "ProdutoBar" p WHERE p.nome = c.nome AND p."arenaId" = a.id);
 
 COMMIT;

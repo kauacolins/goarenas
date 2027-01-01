@@ -56,7 +56,7 @@ export function UsuarioLista({
       const bateBusca =
         !termo ||
         [usuario.name, usuario.email].some((campo) => normalizarBusca(campo).includes(termo));
-      const batePapel = filtroPapel === FILTRO_TODOS || usuario.role === filtroPapel;
+      const batePapel = filtroPapel === FILTRO_TODOS || usuario.papel === filtroPapel;
       return bateBusca && batePapel;
     });
   }, [usuarios, busca, filtroPapel]);
@@ -146,7 +146,7 @@ export function UsuarioLista({
           </TableHeader>
           <TableBody>
             {usuariosFiltrados.map((usuario) => {
-              const papel = LABEL_PAPEL[usuario.role as (typeof PAPEIS_EQUIPE)[number]] ?? usuario.role;
+              const papel = LABEL_PAPEL[usuario.papel as (typeof PAPEIS_EQUIPE)[number]] ?? usuario.papel;
               return (
                 <TableRow key={usuario.id}>
                   <TableCell className="font-medium">

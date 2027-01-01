@@ -44,11 +44,13 @@ export async function prepararModeloEvento(
     opcao = escolhida.nome;
   }
 
-  const dayUse = modelo.id === "day-use"
-    ? await prisma.produto.findUnique({ where: { tipo: "DAY_USE" }, select: { precoCentavos: true } })
-    : null;
-
   const arena = await getArenaAtual();
+  const dayUse = modelo.id === "day-use"
+    ? await prisma.produto.findUnique({
+        where: { arenaId_tipo: { arenaId: arena.id, tipo: "DAY_USE" } },
+        select: { precoCentavos: true },
+      })
+    : null;
 
   return {
     tipo: "valores",

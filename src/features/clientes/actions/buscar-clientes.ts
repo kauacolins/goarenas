@@ -14,7 +14,8 @@ export interface ClienteBalcao {
 // Busca por nome ou telefone no cadastro do balcão (Cliente). Usado no day
 // use da comanda e na tela de planos.
 export async function buscarClientes(termo: string): Promise<ClienteBalcao[]> {
-  if (!(await exigirAdmin())) return [];
+  const equipe = await exigirAdmin();
+  if (!equipe) return [];
 
   const texto = termo.trim();
   if (texto.length < 2) return [];
@@ -23,6 +24,7 @@ export async function buscarClientes(termo: string): Promise<ClienteBalcao[]> {
   const agora = new Date();
   const clientes = await prisma.cliente.findMany({
     where: {
+      arenaId: equipe.arenaId,
       OR: [
         { nome: { contains: texto, mode: "insensitive" } },
         ...(digitos.length >= 4 ? [{ telefone: { contains: digitos } }] : []),

@@ -69,7 +69,8 @@ export async function ativarPlano(input: {
   clienteId: string;
   metodo: MetodoPagamento;
 }): Promise<{ ok: true; fim: string } | { ok: false; erro: string }> {
-  if (!(await exigirAdmin())) return { ok: false, erro: "Sem permissão." };
+  const equipe = await exigirAdmin();
+  if (!equipe) return { ok: false, erro: "Sem permissão." };
 
   const parsed = ativarPlanoSchema.safeParse(input);
   if (!parsed.success) {
@@ -78,7 +79,9 @@ export async function ativarPlano(input: {
   const { clienteId, metodo } = parsed.data;
 
   const resultado = await prisma.$transaction(async (tx) => {
-    const produto = await tx.produto.findUnique({ where: { tipo: "MENSAL" } });
+    const produto = await tx.produto.findUnique({
+      where: { arenaId_tipo: { arenaId: equipe.arenaId, tipo: "MENSAL" } },
+    });
     if (!produto || !produto.ativo) {
       return { ok: false as const, erro: "Plano mensal indisponível no momento." };
     }
@@ -95,6 +98,7 @@ export async function ativarPlano(input: {
 
     await tx.assinatura.create({
       data: {
+        arenaId: produto.arenaId,
         clienteId,
         produtoId: produto.id,
         inicio,

@@ -6,7 +6,8 @@ import { exigirAdmin } from "@/lib/require-admin";
 // RF18: lista de day use do dia. O passe nasce no balcão com a pessoa já na
 // arena (via comanda), então estar na lista já é a presença.
 export async function listarPassesDoDia(dataISO: string) {
-  if (!(await exigirAdmin())) return null;
+  const equipe = await exigirAdmin();
+  if (!equipe) return null;
 
   const [passes, produto] = await Promise.all([
     prisma.passeDayUse.findMany({
@@ -17,7 +18,7 @@ export async function listarPassesDoDia(dataISO: string) {
       },
       orderBy: { createdAt: "asc" },
     }),
-    prisma.produto.findUnique({ where: { tipo: "DAY_USE" } }),
+    prisma.produto.findUnique({ where: { arenaId_tipo: { arenaId: equipe.arenaId, tipo: "DAY_USE" } } }),
   ]);
 
   const ativos = passes.filter((p) => !p.canceladoEm);

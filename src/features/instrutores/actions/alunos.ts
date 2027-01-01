@@ -78,12 +78,13 @@ export async function matricularAluno(
     };
     const aluno = existente
       ? await tx.aluno.update({ where: { id: existente.id }, data: dados })
-      : await tx.aluno.create({ data: { instrutorId, clienteId, ...dados } });
+      : await tx.aluno.create({ data: { arenaId: plano.arenaId, instrutorId, clienteId, ...dados } });
 
     const agora = new Date();
     const { inicio, fim } = periodoDaRenovacao(await validoAteDo(tx, aluno.id), plano.duracaoDias, agora);
     await tx.mensalidade.create({
       data: {
+        arenaId: aluno.arenaId,
         alunoId: aluno.id,
         planoAulaId,
         inicio,
@@ -152,6 +153,7 @@ export async function renovarMensalidade(
     );
     await tx.mensalidade.create({
       data: {
+        arenaId: aluno.arenaId,
         alunoId,
         planoAulaId: aluno.planoAulaId,
         inicio,

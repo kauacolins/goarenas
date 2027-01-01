@@ -25,7 +25,7 @@ export default async function InstrutorPage({
     <InstrutorDetalhe
       detalhe={detalhe}
       filtro={ehFiltroAluno(filtro) ? filtro : "todos"}
-      podeEditar={usuario.role === "ADMIN"}
+      podeEditar={usuario.papel === "ADMIN"}
       pix={pixDaArena(arena)}
     />
   );
