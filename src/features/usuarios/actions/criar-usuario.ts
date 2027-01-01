@@ -9,14 +9,16 @@ import { criarUsuarioSchema, type CriarUsuarioInput } from "../schema";
 export type CriarUsuarioResultado = { ok: true; usuarioId: string } | { ok: false; erro: string };
 
 // Cadastro de conta de equipe (admin/operador/instrutor) pelo próprio admin.
-// Cria User + Account (provider "credential") direto via Prisma, no mesmo
+// Cria User + Account (provider "credential") + MembroArena (o papel, só na
+// arena atual) direto via Prisma, no mesmo
 // formato que o Better Auth usa — evita chamar auth.api.signUpEmail, que
 // trocaria o cookie de sessão de quem está logado (o admin) pelo do usuário
 // recém-criado.
 export async function criarUsuario(
   input: CriarUsuarioInput
 ): Promise<CriarUsuarioResultado> {
-  if (!(await exigirAdmin())) {
+  const equipe = await exigirAdmin();
+  if (!equipe) {
     return { ok: false, erro: "Sem permissão." };
   }
 
@@ -24,7 +26,7 @@ export async function criarUsuario(
   if (!parsed.success) {
     return { ok: false, erro: parsed.error.issues[0]?.message ?? "Dados inválidos." };
   }
-  const { nome, email, telefone, senha, role } = parsed.data;
+  const { nome, email, telefone, senha, papel } = parsed.data;
 
   const existente = await prisma.user.findUnique({ where: { email } });
   if (existente) {
@@ -39,7 +41,6 @@ export async function criarUsuario(
         name: nome,
         email,
         telefone: telefone || null,
-        role,
         emailVerified: true,
       },
     });
@@ -50,6 +51,9 @@ export async function criarUsuario(
         providerId: "credential",
         password: senhaHash,
       },
+    });
+    await tx.membroArena.create({
+      data: { userId: criado.id, arenaId: equipe.arenaId, papel },
     });
     return criado;
   });

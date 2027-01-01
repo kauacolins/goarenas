@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { exigirAdmin } from "@/lib/require-admin";
-import { Role, StatusComanda, TipoItemComanda } from "@/app/generated/prisma/enums";
+import { StatusComanda, TipoItemComanda } from "@/app/generated/prisma/enums";
 
 export type TipoConsumo = "RESERVA" | "DAY_USE" | "MENSAL" | "AULA" | "BAR" | "TORNEIO";
 
@@ -35,25 +35,27 @@ export interface ConsumoCliente {
 // - itens de bar das comandas onde entrou alguma reserva ou passe dele —
 //   comanda é só pelo nome, então essa é a única ligação confiável.
 export async function obterCliente(id: string) {
-  if (!(await exigirAdmin())) return null;
+  const equipe = await exigirAdmin();
+  if (!equipe) return null;
 
-  const usuario = await prisma.user.findUnique({
-    where: { id },
+  const usuario = await prisma.user.findFirst({
+    where: { id, membros: { none: { arenaId: equipe.arenaId } } },
     select: {
       id: true,
       name: true,
       email: true,
       telefone: true,
-      role: true,
-      removidoEm: true,
       createdAt: true,
     },
   });
-  if (!usuario || usuario.removidoEm || usuario.role !== Role.CLIENT) return null;
+  if (!usuario) return null;
 
   const telefone = usuario.telefone?.replace(/\D/g, "") || null;
   const cadastrosBalcao = await prisma.cliente.findMany({
-    where: { OR: [{ userId: id }, ...(telefone ? [{ telefone }] : [])] },
+    where: {
+      arenaId: equipe.arenaId,
+      OR: [{ userId: id }, ...(telefone ? [{ telefone }] : [])],
+    },
     select: { id: true },
   });
   const clienteIds = cadastrosBalcao.map((c) => c.id);

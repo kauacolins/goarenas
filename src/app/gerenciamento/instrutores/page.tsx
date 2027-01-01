@@ -8,5 +8,5 @@ export default async function InstrutoresPage() {
   const usuario = await exigirAdmin();
   if (!usuario) return null;
   const instrutores = await listarInstrutores();
-  return <InstrutoresLista instrutores={instrutores} podeEditar={usuario.role === "ADMIN"} />;
+  return <InstrutoresLista instrutores={instrutores} podeEditar={usuario.papel === "ADMIN"} />;
 }

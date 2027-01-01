@@ -32,13 +32,14 @@ export async function inscrever(
   const [categoria] = await tx.$queryRaw<
     {
       id: string;
+      arenaId: string;
       torneioId: string;
       minAtletas: number;
       maxAtletas: number;
       valorCentavos: number;
       vagas: number | null;
     }[]
-  >`SELECT "id", "torneioId", "minAtletas", "maxAtletas", "valorCentavos", "vagas"
+  >`SELECT "id", "arenaId", "torneioId", "minAtletas", "maxAtletas", "valorCentavos", "vagas"
     FROM "Categoria" WHERE "id" = ${categoriaId} FOR UPDATE`;
   if (!categoria) return { ok: false, erro: "Categoria não encontrada." };
 
@@ -109,6 +110,7 @@ export async function inscrever(
 
   const inscricao = await tx.inscricao.create({
     data: {
+      arenaId: categoria.arenaId,
       categoriaId,
       criadaPorId,
       nomeEquipe: nomeEquipe || null,

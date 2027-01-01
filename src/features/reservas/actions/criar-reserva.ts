@@ -160,6 +160,7 @@ export async function criarReserva(
 
     const reserva = await tx.reserva.create({
       data: {
+        arenaId: quadra.arenaId,
         quadraId,
         modalidadeId,
         userId,

@@ -13,7 +13,8 @@ export type LancarPedidoResultado =
 // Tela "Pedido": lança o carrinho inteiro numa comanda aberta ou numa nova,
 // tudo na mesma transação (se o lançamento falhar, a comanda nova não fica).
 export async function lancarPedido(input: LancarPedidoInput): Promise<LancarPedidoResultado> {
-  if (!(await exigirAdmin())) return { ok: false, erro: "Sem permissão." };
+  const equipe = await exigirAdmin();
+  if (!equipe) return { ok: false, erro: "Sem permissão." };
 
   const parsed = lancarPedidoSchema.safeParse(input);
   if (!parsed.success) {
@@ -25,7 +26,7 @@ export async function lancarPedido(input: LancarPedidoInput): Promise<LancarPedi
     const resultado = await prisma.$transaction(async (tx) => {
       let id = comandaId;
       if (novoNome) {
-        const aberta = await abrirComanda(tx, novoNome);
+        const aberta = await abrirComanda(tx, equipe.arenaId, novoNome);
         if (!aberta.ok) return aberta;
         id = aberta.comandaId;
       }

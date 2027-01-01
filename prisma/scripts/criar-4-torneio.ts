@@ -4,7 +4,7 @@ import { fromZonedTime } from "date-fns-tz";
 import { PrismaClient } from "../../src/app/generated/prisma/client";
 
 // Cadastra o 4º Torneio de Beach Tennis da Arena JR (docs/TORNEIOS.md).
-// Idempotente: upsert pelo slug no torneio e por [torneioId, nome] nas
+// Idempotente: upsert por [arenaId, slug] no torneio e por [torneioId, nome] nas
 // categorias. Rodar: npx tsx prisma/scripts/criar-4-torneio.ts
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
@@ -63,7 +63,15 @@ const CATEGORIAS = [
 ];
 
 async function main() {
-  const modalidade = await prisma.modalidade.findUnique({ where: { nome: "Beach Tennis" } });
+  const arena = await prisma.arena.findUnique({ where: { slug: "arenajr" } });
+  if (!arena) {
+    throw new Error('Arena "arenajr" não encontrada. Rode as migrations antes.');
+  }
+  const arenaId = arena.id;
+
+  const modalidade = await prisma.modalidade.findUnique({
+    where: { arenaId_nome: { arenaId, nome: "Beach Tennis" } },
+  });
   if (!modalidade) {
     throw new Error('Modalidade "Beach Tennis" não encontrada. Rode a seed antes.');
   }
@@ -82,10 +90,11 @@ async function main() {
   // Status, banner e destaque só na criação: rodar de novo não desfaz o
   // que o admin mudou em /gerenciamento (abrir inscrições, subir banner).
   const torneio = await prisma.torneio.upsert({
-    where: { slug: SLUG },
+    where: { arenaId_slug: { arenaId, slug: SLUG } },
     update: dados,
     create: {
       ...dados,
+      arenaId,
       slug: SLUG,
       status: "RASCUNHO",
       destaqueHome: true,
@@ -103,7 +112,7 @@ async function main() {
     await prisma.categoria.upsert({
       where: { torneioId_nome: { torneioId: torneio.id, nome: categoria.nome } },
       update: campos,
-      create: { ...campos, torneioId: torneio.id },
+      create: { ...campos, arenaId, torneioId: torneio.id },
     });
   }
 

@@ -12,7 +12,8 @@ export type CriarClienteResultado =
 // Cadastro simplificado do balcão (nome, sobrenome e, se tiver, telefone).
 // Se já existe conta no site com esse telefone, já liga as duas.
 export async function criarCliente(input: CriarClienteInput): Promise<CriarClienteResultado> {
-  if (!(await exigirAdmin())) return { ok: false, erro: "Sem permissão." };
+  const equipe = await exigirAdmin();
+  if (!equipe) return { ok: false, erro: "Sem permissão." };
 
   const parsed = criarClienteSchema.safeParse(input);
   if (!parsed.success) {
@@ -20,10 +21,13 @@ export async function criarCliente(input: CriarClienteInput): Promise<CriarClien
   }
   const nome = `${parsed.data.nome} ${parsed.data.sobrenome}`.replace(/\s+/g, " ");
   const telefone = parsed.data.telefone || null;
+  const { arenaId } = equipe;
 
   let conta: { id: string } | null = null;
   if (telefone) {
-    const existente = await prisma.cliente.findUnique({ where: { telefone } });
+    const existente = await prisma.cliente.findUnique({
+      where: { arenaId_telefone: { arenaId, telefone } },
+    });
     if (existente) {
       return {
         ok: false,
@@ -31,13 +35,19 @@ export async function criarCliente(input: CriarClienteInput): Promise<CriarClien
       };
     }
     conta = await prisma.user.findFirst({
-      where: { telefone, removidoEm: null, cliente: null },
+      where: {
+        telefone,
+        // ainda sem cadastro nesta arena (um Cliente por conta em cada uma)
+        clientes: { none: { arenaId } },
+        // e que não seja de alguém que saiu da equipe
+        membros: { none: { arenaId, removidoEm: { not: null } } },
+      },
       select: { id: true },
     });
   }
 
   const cliente = await prisma.cliente.create({
-    data: { nome, telefone, userId: conta?.id ?? null },
+    data: { arenaId, nome, telefone, userId: conta?.id ?? null },
   });
 
   return {

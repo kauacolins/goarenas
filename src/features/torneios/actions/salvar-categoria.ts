@@ -33,10 +33,11 @@ export async function salvarCategoria(input: SalvarCategoriaInput): Promise<Salv
     ordem,
   } = parsed.data;
 
-  const torneio = await prisma.torneio.findUnique({ where: { id: torneioId }, select: { id: true } });
+  const torneio = await prisma.torneio.findUnique({ where: { id: torneioId }, select: { arenaId: true } });
   if (!torneio) return { ok: false, erro: "Torneio não encontrado." };
 
   const data = {
+    arenaId: torneio.arenaId,
     torneioId,
     modalidadeId,
     nome,

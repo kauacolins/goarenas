@@ -13,7 +13,8 @@ export type VenderAvulsoResultado =
 // RF39: cliente de balcão que não vai abrir comanda — escolhe os produtos,
 // recebe e fecha numa ação só (ver docs/COMANDAS.md, "Venda avulsa").
 export async function venderAvulso(input: VenderAvulsoInput): Promise<VenderAvulsoResultado> {
-  if (!(await exigirAdmin())) return { ok: false, erro: "Sem permissão." };
+  const equipe = await exigirAdmin();
+  if (!equipe) return { ok: false, erro: "Sem permissão." };
 
   const parsed = venderAvulsoSchema.safeParse(input);
   if (!parsed.success) {
@@ -23,7 +24,7 @@ export async function venderAvulso(input: VenderAvulsoInput): Promise<VenderAvul
 
   try {
     const resultado = await prisma.$transaction(async (tx) => {
-      const { comandaId } = await abrirVendaAvulsa(tx);
+      const { comandaId } = await abrirVendaAvulsa(tx, equipe.arenaId);
 
       const lancado = await lancarItensBar(tx, { comandaId, itens });
       if (!lancado.ok) throw new ErroVenda(lancado.erro);

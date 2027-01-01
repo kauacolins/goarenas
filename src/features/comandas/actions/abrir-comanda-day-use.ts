@@ -20,7 +20,8 @@ class ErroDayUse extends Error {}
 // cliente já tem comanda aberta com esse nome, lança nela em vez de dar o
 // aviso de nome repetido.
 export async function abrirComandaDayUse(clienteId: string): Promise<AbrirComandaDayUseResultado> {
-  if (!(await exigirAdmin())) return { ok: false, erro: "Sem permissão." };
+  const equipe = await exigirAdmin();
+  if (!equipe) return { ok: false, erro: "Sem permissão." };
 
   const parsed = adicionarDayUseSchema.pick({ clienteId: true }).safeParse({ clienteId });
   if (!parsed.success) return { ok: false, erro: "Dados inválidos." };
@@ -31,7 +32,7 @@ export async function abrirComandaDayUse(clienteId: string): Promise<AbrirComand
       const cliente = await tx.cliente.findUnique({ where: { id: parsed.data.clienteId } });
       if (!cliente) throw new ErroDayUse("Cliente não encontrado.");
 
-      const aberta = await abrirComanda(tx, cliente.nome);
+      const aberta = await abrirComanda(tx, equipe.arenaId, cliente.nome);
       if (!aberta.ok && !aberta.existenteId) throw new ErroDayUse(aberta.erro);
       const comandaId = aberta.ok ? aberta.comandaId : aberta.existenteId!;
 

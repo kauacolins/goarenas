@@ -69,7 +69,7 @@ export default async function GerenciamentoLayout({
         </div>
       </header>
 
-      <GerenciamentoSidebar ehAdmin={admin.role === "ADMIN"} nome={admin.name} contagens={contagens} />
+      <GerenciamentoSidebar ehAdmin={admin.papel === "ADMIN"} nome={admin.name} contagens={contagens} />
 
       {/* Padding padrão de toda tela do painel fica aqui, não em cada page.tsx. */}
       <SidebarInset className="min-w-0 bg-muted/30 pt-16 md:pt-14">

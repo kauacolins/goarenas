@@ -7,8 +7,10 @@ const prisma = new PrismaClient({ adapter });
 
 async function main() {
   const agora = new Date();
+  const { id: arenaId } = await prisma.arena.findUniqueOrThrow({ where: { slug: "arenajr" } });
   await prisma.torneio.create({
     data: {
+      arenaId,
       slug: "teste-smoke-card-com-foto",
       nome: "Teste Smoke Card Com Foto",
       dataInicio: new Date("2026-11-01T00:00:00.000Z"),
@@ -21,6 +23,7 @@ async function main() {
   });
   await prisma.torneio.create({
     data: {
+      arenaId,
       slug: "teste-smoke-card-sem-foto",
       nome: "Teste Smoke Card Sem Foto",
       dataInicio: new Date("2026-12-01T00:00:00.000Z"),

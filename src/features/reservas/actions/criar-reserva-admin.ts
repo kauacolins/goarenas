@@ -132,6 +132,7 @@ export async function criarReservaAdmin(
 
     const reserva = await tx.reserva.create({
       data: {
+        arenaId: quadra.arenaId,
         quadraId,
         modalidadeId,
         clienteId,

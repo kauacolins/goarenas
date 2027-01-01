@@ -60,8 +60,29 @@ model Arena {
   pixTitular String?
 
   dominios     Dominio[]
-  criadaEm     DateTime  @default(now())
-  atualizadaEm DateTime  @updatedAt
+  membros      MembroArena[]
+  modalidades  Modalidade[]
+  quadras      Quadra[]
+  reservas     Reserva[]
+  bloqueios    Bloqueio[]
+  clientes     Cliente[]
+  produtos     Produto[]
+  passes       PasseDayUse[]
+  assinaturas  Assinatura[]
+  produtosBar  ProdutoBar[]
+  comandas     Comanda[]
+  itensComanda ItemComanda[]
+  gruposSelect SelectGroup[]
+  torneios     Torneio[]
+  categorias   Categoria[]
+  inscricoes   Inscricao[]
+  eventos      Evento[]
+  instrutores  Instrutor[]
+  planosAula   PlanoAula[]
+  alunos       Aluno[]
+  mensalidades Mensalidade[]
+  criadaEm     DateTime      @default(now())
+  atualizadaEm DateTime      @updatedAt
 }
 
 // Endereços que levam a uma arena. Ainda não usada: a busca da arena pelo
@@ -76,16 +97,40 @@ model Dominio {
   @@index([arenaId])
 }
 
+// Quem é da equipe de cada arena, e com que papel. Usuário sem linha aqui (ou
+// com removidoEm) é cliente naquela arena. O papel nunca é CLIENT: garantido
+// por uma CHECK na migration (membro_papel_ok).
+model MembroArena {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  arenaId    String
+  arena      Arena     @relation(fields: [arenaId], references: [id], onDelete: Restrict)
+  papel      Role
+  removidoEm DateTime? // soft delete: saiu da equipe, o histórico fica
+  criadoEm   DateTime  @default(now())
+
+  @@unique([userId, arenaId])
+  @@index([arenaId])
+}
+
 model Modalidade {
   id         String      @id @default(cuid())
-  nome       String      @unique // Beach tennis, Futebol, Vôlei...
+  arenaId    String
+  arena      Arena       @relation(fields: [arenaId], references: [id], onDelete: Restrict)
+  nome       String // Beach tennis, Futebol, Vôlei...
   quadras    Quadra[] // muitos-para-muitos
   reservas   Reserva[]
   categorias Categoria[]
+
+  @@unique([arenaId, nome])
+  @@index([arenaId])
 }
 
 model Quadra {
   id                String                 @id @default(cuid())
+  arenaId           String
+  arena             Arena                  @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   nome              String
   descricao         String?
   fotoUrl           String?
@@ -95,6 +140,8 @@ model Quadra {
   horarios          HorarioFuncionamento[]
   bloqueios         Bloqueio[]
   reservas          Reserva[]
+
+  @@index([arenaId])
 }
 
 model HorarioFuncionamento {
@@ -112,6 +159,8 @@ model HorarioFuncionamento {
 // Ocupa a agenda do admin do mesmo jeito que uma reserva, mas sem cliente.
 model Bloqueio {
   id        String   @id @default(cuid())
+  arenaId   String
+  arena     Arena    @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   quadraId  String
   quadra    Quadra   @relation(fields: [quadraId], references: [id])
   inicio    DateTime // UTC
@@ -123,10 +172,13 @@ model Bloqueio {
 
   @@index([quadraId, inicio])
   @@index([torneioId])
+  @@index([arenaId, inicio])
 }
 
 model Reserva {
   id              String        @id @default(cuid())
+  arenaId         String
+  arena           Arena         @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   quadraId        String
   quadra          Quadra        @relation(fields: [quadraId], references: [id])
   modalidadeId    String // precisa ser uma das modalidades da quadra
@@ -151,6 +203,7 @@ model Reserva {
   @@index([quadraId, inicio])
   @@index([userId])
   @@index([clienteId])
+  @@index([arenaId, inicio])
 }
 
 // Modelos de autenticação no formato que o Better Auth espera
@@ -163,15 +216,17 @@ model User {
   emailVerified        Boolean          @default(false)
   image                String? // foto do Google
   telefone             String? // contato; pedido no cadastro ou no primeiro acesso via Google
-  role                 Role             @default(CLIENT)
-  removidoEm           DateTime? // soft delete de conta de equipe (admin/operador/instrutor)
+  superadmin           Boolean          @default(false) // dono do GoArenas; ainda sem tela
+  role                 Role             @default(CLIENT) // OBSOLETO: usar MembroArena
+  removidoEm           DateTime? // OBSOLETO: usar MembroArena
   reservas             Reserva[]
-  cliente              Cliente?
+  clientes             Cliente[] // um cadastro por arena
   sessions             Session[]
   accounts             Account[]
   inscricoesCriadas    Inscricao[]
   inscricoesComoAtleta AtletaInscrito[]
-  instrutor            Instrutor?
+  instrutores          Instrutor[] // um por arena
+  membros              MembroArena[] // papel na equipe de cada arena; sem membro = cliente
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
 }
@@ -236,9 +291,11 @@ enum TipoProduto {
 // fica ligado a ela (userId).
 model Cliente {
   id          String        @id @default(cuid())
+  arenaId     String
+  arena       Arena         @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   nome        String
-  telefone    String?       @unique // só dígitos
-  userId      String?       @unique
+  telefone    String? // só dígitos
+  userId      String?
   user        User?         @relation(fields: [userId], references: [id])
   passes      PasseDayUse[]
   assinaturas Assinatura[]
@@ -246,14 +303,19 @@ model Cliente {
   aulas       Aluno[]
   createdAt   DateTime      @default(now())
 
+  @@unique([arenaId, telefone])
+  @@unique([arenaId, userId])
   @@index([nome])
+  @@index([arenaId, nome])
 }
 
 // RF17: preço do day use e do mensal, editável pelo admin. Um registro por
 // tipo, criado na migration.
 model Produto {
   id            String        @id @default(cuid())
-  tipo          TipoProduto   @unique
+  arenaId       String
+  arena         Arena         @relation(fields: [arenaId], references: [id], onDelete: Restrict)
+  tipo          TipoProduto
   nome          String
   precoCentavos Int
   duracaoDias   Int? // 30 no mensal
@@ -261,12 +323,17 @@ model Produto {
   ativo         Boolean       @default(true)
   passes        PasseDayUse[]
   assinaturas   Assinatura[]
+
+  @@unique([arenaId, tipo])
+  @@index([arenaId])
 }
 
 // RN10: um passe por cliente por data (checado na transação, não por
 // @@unique, pra dar pra lançar de novo depois de cancelar).
 model PasseDayUse {
   id            String           @id @default(cuid())
+  arenaId       String
+  arena         Arena            @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   produtoId     String
   produto       Produto          @relation(fields: [produtoId], references: [id])
   clienteId     String
@@ -284,11 +351,14 @@ model PasseDayUse {
 
   @@index([data])
   @@index([clienteId, data])
+  @@index([arenaId, data])
 }
 
 // RN11: ativo = pago, não cancelado e inicio <= agora < fim.
 model Assinatura {
   id            String           @id @default(cuid())
+  arenaId       String
+  arena         Arena            @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   clienteId     String
   cliente       Cliente          @relation(fields: [clienteId], references: [id])
   produtoId     String
@@ -303,6 +373,7 @@ model Assinatura {
   createdAt     DateTime         @default(now())
 
   @@index([clienteId, fim])
+  @@index([arenaId])
 }
 
 enum TipoItemComanda {
@@ -320,6 +391,8 @@ enum StatusComanda {
 // RF30: produtos do bar. Sem estoque — só registra o que foi vendido.
 model ProdutoBar {
   id               String        @id @default(cuid())
+  arenaId          String
+  arena            Arena         @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   nome             String
   categoria        String? // Bebida, Comida...
   precoCentavos    Int
@@ -335,11 +408,15 @@ model ProdutoBar {
   fotoTipo         String?
   fotoAtualizadaEm DateTime?
   itens            ItemComanda[]
+
+  @@index([arenaId])
 }
 
 // Comanda pelo nome: só o nome digitado pelo operador, sem cadastro.
 model Comanda {
   id            String           @id @default(cuid())
+  arenaId       String
+  arena         Arena            @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   nome          String
   status        StatusComanda    @default(ABERTA)
   totalCentavos Int              @default(0) // recalculado a cada item
@@ -350,12 +427,15 @@ model Comanda {
 
   @@index([status, nome])
   @@index([abertaEm])
+  @@index([arenaId, status])
 }
 
 // O campo certo por tipo é garantido por uma CHECK na migration
 // (item_tipo_ok); os @unique impedem passe/reserva em duas comandas.
 model ItemComanda {
   id                    String          @id @default(cuid())
+  arenaId               String
+  arena                 Arena           @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   comandaId             String
   comanda               Comanda         @relation(fields: [comandaId], references: [id], onDelete: Cascade)
   tipo                  TipoItemComanda @default(BAR)
@@ -371,6 +451,7 @@ model ItemComanda {
   createdAt             DateTime        @default(now())
 
   @@index([comandaId])
+  @@index([arenaId])
 }
 
 // ---------------------------------------------------------------------------
@@ -380,10 +461,15 @@ model ItemComanda {
 // apaga o que já foi salvo com ela.
 
 model SelectGroup {
-  id     String         @id @default(cuid())
-  chave  String         @unique // usada no código, ex.: "categoria_produto"
-  nome   String // rótulo legível, ex.: "Categoria de produto"
-  opcoes SelectOption[]
+  id      String         @id @default(cuid())
+  arenaId String
+  arena   Arena          @relation(fields: [arenaId], references: [id], onDelete: Restrict)
+  chave   String // usada no código, ex.: "categoria_produto"
+  nome    String // rótulo legível, ex.: "Categoria de produto"
+  opcoes  SelectOption[]
+
+  @@unique([arenaId, chave])
+  @@index([arenaId])
 }
 
 model SelectOption {
@@ -413,7 +499,9 @@ enum StatusTorneio {
 
 model Torneio {
   id                  String        @id @default(cuid())
-  slug                String        @unique // "beneficente-2026"
+  arenaId             String
+  arena               Arena         @relation(fields: [arenaId], references: [id], onDelete: Restrict)
+  slug                String // "beneficente-2026"
   nome                String
   descricao           String? // regulamento, premiação, kit
   doacao              String? // ex.: "1 kg de alimento não perecível"
@@ -429,10 +517,15 @@ model Torneio {
   categorias          Categoria[]
   bloqueios           Bloqueio[] // quadras reservadas para o torneio
   createdAt           DateTime      @default(now())
+
+  @@unique([arenaId, slug])
+  @@index([arenaId, status])
 }
 
 model Categoria {
   id             String      @id @default(cuid())
+  arenaId        String
+  arena          Arena       @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   torneioId      String
   torneio        Torneio     @relation(fields: [torneioId], references: [id], onDelete: Cascade)
   modalidadeId   String
@@ -447,6 +540,7 @@ model Categoria {
   inscricoes     Inscricao[]
 
   @@unique([torneioId, nome])
+  @@index([arenaId])
 }
 
 enum StatusInscricao {
@@ -459,6 +553,8 @@ enum StatusInscricao {
 // minAtletas/maxAtletas da categoria.
 model Inscricao {
   id            String           @id @default(cuid())
+  arenaId       String
+  arena         Arena            @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   categoriaId   String
   categoria     Categoria        @relation(fields: [categoriaId], references: [id])
   criadaPorId   String // quem fez a inscrição e paga
@@ -471,6 +567,7 @@ model Inscricao {
   createdAt     DateTime         @default(now())
 
   @@index([categoriaId, status])
+  @@index([arenaId])
 }
 
 model AtletaInscrito {
@@ -492,6 +589,8 @@ model AtletaInscrito {
 
 model Evento {
   id                 String    @id @default(cuid())
+  arenaId            String
+  arena              Arena     @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   titulo             String
   resumo             String? // linha curta no modal; vazio = usa início da descrição
   descricao          String? // texto completo na página de detalhe
@@ -504,6 +603,8 @@ model Evento {
   ativo              Boolean   @default(true)
   ordem              Int       @default(0)
   createdAt          DateTime  @default(now())
+
+  @@index([arenaId])
 }
 
 // ---------------------------------------------------------------------------
@@ -515,21 +616,27 @@ model Evento {
 // equipe com papel INSTRUTOR (login do instrutor fica pra fase 2).
 model Instrutor {
   id        String      @id @default(cuid())
+  arenaId   String
+  arena     Arena       @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   nome      String
   telefone  String? // só dígitos
-  userId    String?     @unique
+  userId    String?
   user      User?       @relation(fields: [userId], references: [id])
   ativo     Boolean     @default(true)
   planos    PlanoAula[]
   alunos    Aluno[]
   createdAt DateTime    @default(now())
 
+  @@unique([arenaId, userId])
   @@index([nome])
+  @@index([arenaId])
 }
 
 // Preço de aula do instrutor ("2x por semana", R$ 200, 30 dias).
 model PlanoAula {
   id            String        @id @default(cuid())
+  arenaId       String
+  arena         Arena         @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   instrutorId   String
   instrutor     Instrutor     @relation(fields: [instrutorId], references: [id])
   nome          String
@@ -541,12 +648,15 @@ model PlanoAula {
   createdAt     DateTime      @default(now())
 
   @@index([instrutorId])
+  @@index([arenaId])
 }
 
 // Matrícula: um cliente é aluno de um instrutor. Uma linha por par; sair e
 // voltar reativa a mesma linha.
 model Aluno {
   id           String        @id @default(cuid())
+  arenaId      String
+  arena        Arena         @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   instrutorId  String
   instrutor    Instrutor     @relation(fields: [instrutorId], references: [id])
   clienteId    String
@@ -561,11 +671,14 @@ model Aluno {
 
   @@unique([instrutorId, clienteId])
   @@index([clienteId])
+  @@index([arenaId])
 }
 
 // Um período de aula. Em dia = pago, não cancelada e inicio <= agora < fim.
 model Mensalidade {
   id            String           @id @default(cuid())
+  arenaId       String
+  arena         Arena            @relation(fields: [arenaId], references: [id], onDelete: Restrict)
   alunoId       String
   aluno         Aluno            @relation(fields: [alunoId], references: [id])
   planoAulaId   String
@@ -580,4 +693,5 @@ model Mensalidade {
   createdAt     DateTime         @default(now())
 
   @@index([alunoId, fim])
+  @@index([arenaId])
 }

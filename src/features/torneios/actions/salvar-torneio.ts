@@ -15,12 +15,16 @@ export type SalvarTorneioResultado = { ok: true; torneioId: string } | { ok: fal
 
 // Sem slug informado (tela de criação, ver TorneioCriarForm): deriva do
 // nome e acrescenta um número se já existir ("beneficente-2026-2").
-async function gerarSlugUnico(nome: string, torneioIdAtual?: string): Promise<string> {
+async function gerarSlugUnico(
+  arenaId: string,
+  nome: string,
+  torneioIdAtual?: string
+): Promise<string> {
   const base = slugify(nome) || "torneio";
   let candidato = base;
   for (let sufixo = 2; ; sufixo++) {
     const repetido = await prisma.torneio.findFirst({
-      where: { slug: candidato, ...(torneioIdAtual ? { id: { not: torneioIdAtual } } : {}) },
+      where: { arenaId, slug: candidato, ...(torneioIdAtual ? { id: { not: torneioIdAtual } } : {}) },
       select: { id: true },
     });
     if (!repetido) return candidato;
@@ -36,7 +40,8 @@ export async function salvarTorneio(
   input: SalvarTorneioInput,
   banner?: File | null
 ): Promise<SalvarTorneioResultado> {
-  if (!(await exigirSomenteAdmin())) return { ok: false, erro: "Só o admin altera torneios." };
+  const equipe = await exigirSomenteAdmin();
+  if (!equipe) return { ok: false, erro: "Só o admin altera torneios." };
 
   const parsed = salvarTorneioSchema.safeParse(input);
   if (!parsed.success) {
@@ -69,13 +74,17 @@ export async function salvarTorneio(
   let slug: string;
   if (slugInformado) {
     const repetido = await prisma.torneio.findFirst({
-      where: { slug: slugInformado, ...(torneioId ? { id: { not: torneioId } } : {}) },
+      where: {
+        arenaId: equipe.arenaId,
+        slug: slugInformado,
+        ...(torneioId ? { id: { not: torneioId } } : {}),
+      },
       select: { id: true },
     });
     if (repetido) return { ok: false, erro: "Já existe um torneio com esse slug." };
     slug = slugInformado;
   } else {
-    slug = await gerarSlugUnico(nome, torneioId);
+    slug = await gerarSlugUnico(equipe.arenaId, nome, torneioId);
   }
 
   let bannerUrl = existente?.bannerUrl ?? null;
@@ -118,7 +127,10 @@ export async function salvarTorneio(
 
   const torneio = torneioId
     ? await prisma.torneio.update({ where: { id: torneioId }, data, select: { id: true } })
-    : await prisma.torneio.create({ data, select: { id: true } });
+    : await prisma.torneio.create({
+        data: { ...data, arenaId: equipe.arenaId },
+        select: { id: true },
+      });
 
   if (data.status === "CANCELADO") {
     await prisma.$transaction((tx) => cancelarTorneio(tx, torneio.id));
