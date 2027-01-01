@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useArena } from "@/components/arena-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatarDataLonga, formatarHora, formatarPreco } from "@/lib/format";
@@ -45,9 +46,9 @@ const STATUS_INFO: Record<
   },
 };
 
-const PRAZO_CANCELAMENTO_MS = 24 * 60 * 60_000;
-
 export function ReservaCard({ reserva }: { reserva: ReservaUsuario }) {
+  const arena = useArena();
+  const { prazoCancelamentoHoras } = arena.regras;
   const [cancelando, startTransition] = useTransition();
   const [cancelada, setCancelada] = useState(reserva.status === "CANCELADA");
   const [dialogoAberto, setDialogoAberto] = useState(false);
@@ -55,7 +56,7 @@ export function ReservaCard({ reserva }: { reserva: ReservaUsuario }) {
   const status = cancelada ? "CANCELADA" : reserva.status;
   const info = STATUS_INFO[status];
   const dentroDoPrazo =
-    reserva.inicio.getTime() - Date.now() > PRAZO_CANCELAMENTO_MS;
+    reserva.inicio.getTime() - Date.now() > prazoCancelamentoHoras * 60 * 60_000;
 
   function confirmarCancelamento() {
     startTransition(async () => {
@@ -100,8 +101,8 @@ export function ReservaCard({ reserva }: { reserva: ReservaUsuario }) {
               <AlertDialogHeader>
                 <AlertDialogTitle>Cancelar essa reserva?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Cancelamento gratuito até 24h antes do horário. Essa ação
-                  não pode ser desfeita.
+                  Cancelamento gratuito até {prazoCancelamentoHoras}h antes do
+                  horário. Essa ação não pode ser desfeita.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -118,8 +119,8 @@ export function ReservaCard({ reserva }: { reserva: ReservaUsuario }) {
           </AlertDialog>
         ) : (
           <p className="text-xs text-muted-foreground">
-            Prazo de cancelamento online encerrado. Fale com a Arena JR pra
-            ajustar.
+            Prazo de cancelamento online encerrado. Fale com a {arena.nome}{" "}
+            pra ajustar.
           </p>
         ))}
     </div>

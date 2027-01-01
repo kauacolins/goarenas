@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { CalendarX2, ListChecks, RadioTower, Tag } from "lucide-react";
+import { getArenaAtual } from "@/lib/arena";
 
-const BENEFICIOS = [
+const montarBeneficios = (prazoCancelamentoHoras: number) => [
   {
     icone: RadioTower,
     titulo: "Horários em tempo real",
@@ -20,18 +21,20 @@ const BENEFICIOS = [
   {
     icone: CalendarX2,
     titulo: "Cancelamento pelo próprio site",
-    descricao: "Até 24h antes do horário, sem precisar ligar pra ninguém.",
+    descricao: `Até ${prazoCancelamentoHoras}h antes do horário, sem precisar ligar pra ninguém.`,
   },
-] as const;
+];
 
-export function Benefits() {
+export async function Benefits() {
+  const arena = await getArenaAtual();
+
   return (
     <section className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
       <div className="grid gap-8 sm:grid-cols-2 sm:items-center sm:gap-12">
         <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-muted">
           <Image
             src="/images/jogadores.jpeg"
-            alt="Jogadores comemorando um ponto na quadra da Arena JR"
+            alt={`Jogadores comemorando um ponto na quadra da ${arena.nome}`}
             fill
             sizes="(min-width: 640px) 50vw, 100vw"
             className="object-cover"
@@ -43,7 +46,7 @@ export function Benefits() {
             Para quem joga
           </h2>
           <ul className="flex flex-col gap-5">
-            {BENEFICIOS.map((b) => (
+            {montarBeneficios(arena.prazoCancelamentoHoras).map((b) => (
               <li key={b.titulo} className="flex gap-3">
                 <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-brand-text">
                   <b.icone className="size-4" aria-hidden />

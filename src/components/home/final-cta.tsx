@@ -1,6 +1,9 @@
 import { Button } from "@/components/ui/button";
+import { getArenaAtual } from "@/lib/arena";
 
-export function FinalCta() {
+export async function FinalCta() {
+  const { nome } = await getArenaAtual();
+
   return (
     <section className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
       <div className="flex flex-col items-center gap-4 rounded-2xl bg-primary px-6 py-12 text-center text-primary-foreground sm:py-16">
@@ -8,7 +11,7 @@ export function FinalCta() {
           Bora jogar?
         </h2>
         <p className="max-w-prose text-sm text-primary-foreground/80 sm:text-base">
-          Veja os horários livres agora e garanta sua quadra na Arena JR.
+          Veja os horários livres agora e garanta sua quadra na {nome}.
         </p>
         <Button
           size="lg"

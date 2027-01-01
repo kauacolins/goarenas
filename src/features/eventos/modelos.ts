@@ -53,6 +53,7 @@ export function valoresDoEvento(evento: EventoAdmin): ValoresEvento {
 export type ParametroModelo = "modalidade" | "quadra";
 
 export interface ContextoModelo {
+  nomeArena: string;
   hojeISO: string;
   precoDayUseCentavos: number | null;
   /** Nome da modalidade ou quadra escolhida, quando o modelo tem parametro. */
@@ -77,14 +78,14 @@ export const MODELOS_EVENTO: ModeloEvento[] = [
     nome: "Day use disponível hoje",
     descricao: "Avisa que dá pra passar o dia na arena.",
     icone: Sun,
-    valores: ({ hojeISO, precoDayUseCentavos }) => ({
+    valores: ({ nomeArena, hojeISO, precoDayUseCentavos }) => ({
       ...VALORES_EVENTO_VAZIOS,
       titulo: "Day use liberado hoje",
       resumo: precoDayUseCentavos
         ? `Curta a arena o dia todo por ${formatarPreco(precoDayUseCentavos)}.`
         : "Curta a arena o dia todo.",
       descricao:
-        "Hoje tem day use na Arena JR: chegue quando quiser e jogue à vontade. É só garantir seu passe na recepção.",
+        `Hoje tem day use na ${nomeArena}: chegue quando quiser e jogue à vontade. É só garantir seu passe na recepção.`,
       data: hojeISO,
     }),
   },
@@ -94,11 +95,11 @@ export const MODELOS_EVENTO: ModeloEvento[] = [
     descricao: "Divulga vagas numa aula de alguma modalidade.",
     icone: GraduationCap,
     parametro: "modalidade",
-    valores: ({ hojeISO, opcao }) => ({
+    valores: ({ nomeArena, hojeISO, opcao }) => ({
       ...VALORES_EVENTO_VAZIOS,
       titulo: `Aula de ${opcao} hoje`,
       resumo: "Ainda tem vaga — chame a gente pra garantir a sua.",
-      descricao: `Hoje tem aula de ${opcao} na Arena JR, pra todos os níveis. Fale com a recepção pra reservar sua vaga.`,
+      descricao: `Hoje tem aula de ${opcao} na ${nomeArena}, pra todos os níveis. Fale com a recepção pra reservar sua vaga.`,
       data: hojeISO,
     }),
   },

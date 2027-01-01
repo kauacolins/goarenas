@@ -2,9 +2,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { PricingCta } from "@/components/home/pricing-cta";
 import { PRODUTOS_MOCK } from "@/lib/mock-data";
+import { getArenaAtual } from "@/lib/arena";
 import { formatarPreco } from "@/lib/format";
 
-export function Pricing() {
+export async function Pricing() {
+  const { nome } = await getArenaAtual();
+
   return (
     <section id="precos" className="border-t bg-muted/30">
       <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
@@ -51,7 +54,7 @@ export function Pricing() {
         </div>
 
         <p className="mt-6 text-sm text-muted-foreground">
-          Pagamento combinado no local — o sistema registra e a Arena JR
+          Pagamento combinado no local — o sistema registra e a {nome}{" "}
           confirma na entrada.
         </p>
       </div>

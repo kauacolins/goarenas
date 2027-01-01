@@ -11,14 +11,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { JANELA_MAXIMA_DIAS } from "@/lib/constants";
+import { useArena } from "@/components/arena-provider";
 import { dataParaISO, formatarDataCurta } from "@/lib/format";
 import { FOTO_POR_MODALIDADE } from "@/lib/mock-data";
 
 const hoje = new Date();
-const limiteFuturo = new Date(
-  hoje.getTime() + JANELA_MAXIMA_DIAS * 24 * 60 * 60_000
-);
 
 export function QuickSearchCards({
   modalidades,
@@ -26,6 +23,8 @@ export function QuickSearchCards({
   modalidades: { id: string; nome: string }[];
 }) {
   const router = useRouter();
+  const { janelaMaximaDias } = useArena().regras;
+  const limiteFuturo = new Date(hoje.getTime() + janelaMaximaDias * 24 * 60 * 60_000);
   const [data, setData] = useState<Date | undefined>(undefined);
 
   function irParaModalidade(modalidadeId: string) {

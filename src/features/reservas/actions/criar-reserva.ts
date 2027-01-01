@@ -3,15 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { formatInTimeZone } from "date-fns-tz";
 import { prisma } from "@/lib/prisma";
-import {
-  JANELA_MAXIMA_DIAS,
-  LIMITE_RESERVAS_ABERTAS,
-  PIX_NA_RESERVA_ATIVO,
-  PRAZO_PAGAMENTO_PIX_MIN,
-  PASSO_RESERVA_MIN,
-  TIME_ZONE,
-} from "@/lib/constants";
-import { precoPorDuracao } from "@/lib/format";
+import { TIME_ZONE } from "@/lib/constants";
+import { getArenaAtual, regrasDaArena } from "@/lib/arena";
+import { contagem, precoPorDuracao } from "@/lib/format";
+import { erroInicioForaDoPasso } from "@/lib/texto-regras";
 import { diaSemanaDaData } from "@/lib/datas";
 import { getSessaoAtual } from "@/lib/get-session";
 import { pagamentoPixHabilitado } from "@/lib/mercadopago";
@@ -29,7 +24,7 @@ export type CriarReservaResultado =
       logado: boolean;
       // true: reserva nasceu PENDENTE_PAGAMENTO, falta gerar e pagar o Pix
       // (ver criarPagamentoPix). false: Pix na reserva desligado
-      // (PIX_NA_RESERVA_ATIVO) ou Mercado Pago não configurado — reserva já
+      // (pixNaReservaAtivo da arena) ou Mercado Pago não configurado — reserva já
       // nasce CONFIRMADA e o pagamento é no local.
       precisaPagamento: boolean;
       // prazo pro Pix, só quando precisaPagamento — ver PagamentoPix.
@@ -47,7 +42,8 @@ function minutosDoDia(horaMin: string) {
 export async function criarReserva(
   input: CriarReservaInput
 ): Promise<CriarReservaResultado> {
-  const parsed = criarReservaSchema.safeParse(input);
+  const regras = regrasDaArena(await getArenaAtual());
+  const parsed = criarReservaSchema(regras).safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
@@ -69,20 +65,20 @@ export async function criarReserva(
   }
 
   const limiteFuturo = new Date(
-    agora.getTime() + JANELA_MAXIMA_DIAS * 24 * 60 * 60_000
+    agora.getTime() + regras.janelaMaximaDias * 24 * 60 * 60_000
   );
   if (inicio.getTime() > limiteFuturo.getTime()) {
     return {
       ok: false,
-      erro: `Só é possível reservar até ${JANELA_MAXIMA_DIAS} dias de antecedência.`,
+      erro: `Só é possível reservar até ${contagem(regras.janelaMaximaDias, "dia", "dias")} de antecedência.`,
     };
   }
 
   const horaLocal = formatInTimeZone(inicio, TIME_ZONE, "HH:mm");
-  if (inicio.getTime() % 60_000 !== 0 || minutosDoDia(horaLocal) % PASSO_RESERVA_MIN !== 0) {
+  if (inicio.getTime() % 60_000 !== 0 || minutosDoDia(horaLocal) % regras.passoReservaMin !== 0) {
     return {
       ok: false,
-      erro: "A reserva precisa começar em hora cheia ou meia hora (ex.: 19:00 ou 19:30).",
+      erro: erroInicioForaDoPasso(regras.passoReservaMin),
     };
   }
 
@@ -96,7 +92,7 @@ export async function criarReserva(
   const sessao = await getSessaoAtual();
   const userId = sessao?.user?.id;
 
-  const exigePix = PIX_NA_RESERVA_ATIVO && pagamentoPixHabilitado;
+  const exigePix = regras.pixNaReservaAtivo && pagamentoPixHabilitado;
 
   await expirarReservasPendentes();
 
@@ -113,10 +109,10 @@ export async function criarReserva(
         ],
       },
     });
-    if (reservasAbertas >= LIMITE_RESERVAS_ABERTAS) {
+    if (reservasAbertas >= regras.limiteReservasAbertas) {
       return {
         ok: false,
-        erro: `Você já tem ${LIMITE_RESERVAS_ABERTAS} reservas em aberto. Aguarde uma delas acontecer ou cancele para reservar outro horário.`,
+        erro: `Você já tem ${contagem(regras.limiteReservasAbertas, "reserva", "reservas")} em aberto. Aguarde uma delas acontecer ou cancele para reservar outro horário.`,
       };
     }
 
@@ -174,7 +170,7 @@ export async function criarReserva(
         valorCentavos,
         status: exigePix ? "PENDENTE_PAGAMENTO" : "CONFIRMADA",
         expiraEm: exigePix
-          ? new Date(agora.getTime() + PRAZO_PAGAMENTO_PIX_MIN * 60_000)
+          ? new Date(agora.getTime() + regras.prazoPagamentoPixMin * 60_000)
           : null,
       },
     });

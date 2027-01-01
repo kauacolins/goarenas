@@ -17,7 +17,7 @@ Complementa `docs/REQUISITOS.md` (RF20, RN11) e `docs/COMANDAS.md` (plano mensal
 | Vencimento | Igual ao mensal: `duracaoDias` (30) a partir do início, e renovar começa no fim do período atual | Dia fixo do mês |
 | Day use | A mensalidade de aula não dá day use | Aluno ganha day use grátis ou com desconto |
 | Preço | Cada instrutor tem seus planos (`PlanoAula`) | Tabela única da arena |
-| Pix nas mensagens | O da arena (`PIX_CHAVE_ARENA`) | Chave do instrutor |
+| Pix nas mensagens | O da arena (Configurações) | Chave do instrutor |
 | Quem mexe | Admin e operador: matricular, renovar, receber, editar aluno, saída. Só admin: cadastro do instrutor e planos/preços | |
 
 A migration `20261105180000_instrutores_alunos` também corrigiu o nome do papel `INTRUCTOR` para `INSTRUTOR` (`ALTER TYPE ... RENAME VALUE`, as contas existentes continuam com o papel).

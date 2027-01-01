@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
-import { Camera, MapPin, MessageCircle } from "lucide-react";
+import { Camera, Mail, MapPin, MessageCircle } from "lucide-react";
 import { obterHorarioGeral } from "@/features/quadras/actions/obter-horario-geral";
+import { contatosDaArena, getArenaAtual } from "@/lib/arena";
 
-export const metadata: Metadata = {
-  title: "Contato | Arena JR",
-  description: "Endereço, horário de funcionamento e contato da Arena JR.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { nome } = await getArenaAtual();
+  return {
+    title: "Contato",
+    description: `Endereço, horário de funcionamento e contato da ${nome}.`,
+  };
+}
 
 export default async function ContatoPage() {
-  const horario = await obterHorarioGeral();
+  const [horario, arena] = await Promise.all([obterHorarioGeral(), getArenaAtual()]);
+  const contatos = contatosDaArena(arena);
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 sm:py-8">
@@ -17,16 +22,15 @@ export default async function ContatoPage() {
       </h1>
 
       <div className="flex flex-col gap-4">
-        <div className="flex items-start gap-3">
-          <MapPin className="mt-0.5 size-5 text-brand-text" aria-hidden />
-          <div>
-            <p className="font-medium">Endereço</p>
-            {/* TODO: endereço completo da arena */}
-            <p className="text-sm text-muted-foreground">
-              Brejo do Cruz, PB
-            </p>
+        {contatos.endereco && (
+          <div className="flex items-start gap-3">
+            <MapPin className="mt-0.5 size-5 text-brand-text" aria-hidden />
+            <div>
+              <p className="font-medium">Endereço</p>
+              <p className="text-sm text-muted-foreground">{contatos.endereco}</p>
+            </div>
           </div>
-        </div>
+        )}
 
         {horario && (
           <div className="flex items-start gap-3">
@@ -42,23 +46,31 @@ export default async function ContatoPage() {
         )}
       </div>
 
-      <div className="flex gap-3 pt-2">
-        {/* TODO: link real do WhatsApp */}
+      <div className="flex flex-wrap gap-3 pt-2">
+        {/* "#" até o admin preencher o contato em /gerenciamento/configuracoes. */}
         <a
-          href="#"
+          href={contatos.whatsappUrl ?? "#"}
           className="flex h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium hover:bg-muted"
         >
           <MessageCircle className="size-4" aria-hidden />
           WhatsApp
         </a>
-        {/* TODO: link real do Instagram */}
         <a
-          href="#"
+          href={contatos.instagramUrl ?? "#"}
           className="flex h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium hover:bg-muted"
         >
           <Camera className="size-4" aria-hidden />
           Instagram
         </a>
+        {contatos.email && (
+          <a
+            href={`mailto:${contatos.email}`}
+            className="flex h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium hover:bg-muted"
+          >
+            <Mail className="size-4" aria-hidden />
+            E-mail
+          </a>
+        )}
       </div>
     </div>
   );

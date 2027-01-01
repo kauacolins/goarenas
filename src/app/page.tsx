@@ -11,20 +11,24 @@ import { Amenities } from "@/components/home/amenities";
 import { Faq } from "@/components/home/faq";
 import { FinalCta } from "@/components/home/final-cta";
 import { SiteFooter } from "@/components/home/site-footer";
+import { getArenaAtual } from "@/lib/arena";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  title: "Arena JR | Reserve sua quadra de beach tennis",
-  description:
-    "Reserve quadras de beach tennis, futebol e vôlei na Arena JR. Horários livres em tempo real, confirmação em poucos toques.",
-  openGraph: {
-    title: "Arena JR | Reserve sua quadra de beach tennis",
-    description:
-      "Reserve quadras de beach tennis, futebol e vôlei na Arena JR.",
-    images: ["/images/hero-quadra-2.png"],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const arena = await getArenaAtual();
+  const titulo = `${arena.nomeCompleto ?? arena.nome} | Reserve sua quadra`;
+
+  return {
+    title: { absolute: titulo },
+    description: `Reserve quadras de beach tennis, futebol e vôlei na ${arena.nome}. Horários livres em tempo real, confirmação em poucos toques.`,
+    openGraph: {
+      title: titulo,
+      description: `Reserve quadras de beach tennis, futebol e vôlei na ${arena.nome}.`,
+      images: ["/images/hero-quadra-2.png"],
+    },
+  };
+}
 
 export default function Home() {
   return (

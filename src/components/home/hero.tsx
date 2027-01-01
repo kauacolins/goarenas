@@ -2,21 +2,22 @@ import Image from "next/image";
 import { Clock3, ShieldCheck, Wallet } from "lucide-react";
 import { QuickSearch } from "@/components/reservas/quick-search";
 import { listarModalidades } from "@/features/modalidades/actions/listar-modalidades";
+import { getArenaAtual } from "@/lib/arena";
 
-const SELOS = [
+const montarSelos = (prazoCancelamentoHoras: number) => [
   { icone: Clock3, label: "Reserva online 24h" },
   { icone: Wallet, label: "Pagamento no local" },
-  { icone: ShieldCheck, label: "Cancelamento grátis até 24h antes" },
+  { icone: ShieldCheck, label: `Cancelamento grátis até ${prazoCancelamentoHoras}h antes` },
 ];
 
 export async function Hero() {
-  const modalidades = await listarModalidades();
+  const [modalidades, arena] = await Promise.all([listarModalidades(), getArenaAtual()]);
 
   return (
     <section className="relative isolate overflow-hidden bg-brand-black text-brand-black-foreground">
       <Image
         src="/images/hero-quadra-2.png"
-        alt="Quadra de areia iluminada da Arena JR à noite"
+        alt={`Quadra de areia iluminada da ${arena.nome} à noite`}
         fill
         priority
         sizes="100vw"
@@ -44,7 +45,7 @@ export async function Hero() {
         </div>
 
         <ul className="mt-4 flex flex-col gap-3 sm:flex-row sm:gap-8">
-          {SELOS.map((selo) => (
+          {montarSelos(arena.prazoCancelamentoHoras).map((selo) => (
             <li
               key={selo.label}
               className="flex items-center gap-2 text-sm text-brand-black-foreground/80"

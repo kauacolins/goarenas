@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useArena } from "@/components/arena-provider";
 import { ConfirmarBotao } from "@/components/gerenciamento/confirmar-botao";
 import { BuscarCliente } from "@/components/gerenciamento/balcao/buscar-cliente";
 import { SeletorMetodo } from "@/components/gerenciamento/balcao/seletor-metodo";
@@ -96,6 +97,7 @@ export function PlanosLista({
   pix: PixArena | null;
 }) {
   const router = useRouter();
+  const arena = useArena();
   const [dialogAberto, setDialogAberto] = useState(false);
   const [cliente, setCliente] = useState<{ id: string; nome: string } | null>(null);
   const [metodo, setMetodo] = useState<MetodoPagamento | null>(null);
@@ -209,6 +211,7 @@ export function PlanosLista({
                   ? linkWhatsapp(
                       plano.telefone,
                       mensagemRenovacaoPlano({
+                        nomeArena: arena.nome,
                         nome: plano.nome,
                         fim: new Date(plano.fim),
                         vencido: !plano.ativo,

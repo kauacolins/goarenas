@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
+import { LogoArena } from "@/components/logo-arena";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -49,22 +49,7 @@ export function SiteHeader() {
           href="/"
           className="flex items-center rounded-md bg-white p-1.5 dark:bg-transparent dark:p-0"
         >
-          <Image
-            src="/logo.png"
-            alt="Arena JR"
-            width={240}
-            height={80}
-            priority
-            className="h-9 w-auto dark:hidden"
-          />
-          <Image
-            src="/logo_branca.png"
-            alt="Arena JR"
-            width={240}
-            height={80}
-            priority
-            className="hidden h-9 w-auto dark:block"
-          />
+          <LogoArena priority className="h-9 w-auto" />
         </Link>
 
         <nav

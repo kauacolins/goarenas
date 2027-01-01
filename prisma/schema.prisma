@@ -27,6 +27,55 @@ enum StatusReserva {
   NAO_COMPARECEU
 }
 
+// Configuração da arena: identidade, contatos, regras de reserva e Pix. Hoje
+// existe uma só (a Arena JR); o código lê sempre por getArenaAtual()
+// (src/lib/arena.ts). Editável em /gerenciamento/configuracoes.
+model Arena {
+  id            String  @id @default(cuid())
+  slug          String  @unique // "arenajr"
+  nome          String // curto: "Arena JR"
+  nomeCompleto  String? // "Arena JR Beach Tennis"
+  ativa         Boolean @default(true)
+  fuso          String  @default("America/Sao_Paulo") // ainda não usado (ver TIME_ZONE em constants.ts)
+  whatsapp      String? // só dígitos, com DDD e sem DDI
+  instagram     String? // só o usuário, sem @
+  email         String?
+  endereco      String? // rua, número, bairro
+  cidade        String? // "Brejo do Cruz, PB"
+  logoUrl       String? // vazio = /logo.png
+  logoBrancoUrl String? // vazio = /logo_branca.png
+
+  // Regras de reserva (docs/REQUISITOS.md, seção 5)
+  janelaMaximaDias       Int     @default(30)
+  passoReservaMin        Int     @default(30) // início e duração em múltiplos disso
+  duracaoMinimaMin       Int     @default(60)
+  duracaoMaximaMin       Int     @default(180)
+  limiteReservasAbertas  Int     @default(2) // por cliente
+  prazoCancelamentoHoras Int     @default(24)
+  pixNaReservaAtivo      Boolean @default(false) // false = reserva nasce CONFIRMADA, paga no local
+  prazoPagamentoPixMin   Int     @default(15)
+
+  // Pix manual (torneio, cobranças no WhatsApp)
+  pixChave   String?
+  pixTitular String?
+
+  dominios     Dominio[]
+  criadaEm     DateTime  @default(now())
+  atualizadaEm DateTime  @updatedAt
+}
+
+// Endereços que levam a uma arena. Ainda não usada: a busca da arena pelo
+// endereço entra numa etapa seguinte.
+model Dominio {
+  id        String  @id @default(cuid())
+  host      String  @unique // "arenajr.goarenas.com.br"
+  arenaId   String
+  arena     Arena   @relation(fields: [arenaId], references: [id], onDelete: Cascade)
+  principal Boolean @default(false)
+
+  @@index([arenaId])
+}
+
 model Modalidade {
   id         String      @id @default(cuid())
   nome       String      @unique // Beach tennis, Futebol, Vôlei...

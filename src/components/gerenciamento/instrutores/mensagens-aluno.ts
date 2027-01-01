@@ -11,6 +11,7 @@ const DIAS_BOAS_VINDAS = 7;
 const DIAS_RECIBO = 3;
 
 export interface ContextoAluno {
+  nomeArena: string;
   nome: string;
   instrutor: string;
   plano: string;
@@ -36,7 +37,7 @@ function linhasPix(pix: PixArena | null) {
 // do aluno: aviso de vencimento, vencido, cobrança, recibo e boas-vindas
 // aparecem quando cabem; aula cancelada e mensagem livre, sempre.
 export function modelosMensagemAluno(ctx: ContextoAluno, agora = new Date()): ModeloMensagem[] {
-  const saudacao = `Olá, ${primeiroNome(ctx.nome)}! Aqui é da Arena JR, sobre suas aulas com ${ctx.instrutor}.`;
+  const saudacao = `Olá, ${primeiroNome(ctx.nome)}! Aqui é da ${ctx.nomeArena}, sobre suas aulas com ${ctx.instrutor}.`;
   const valor = `Valor: ${formatarPreco(ctx.precoCentavos)} (${ctx.plano})`;
   const modelos: ModeloMensagem[] = [];
 

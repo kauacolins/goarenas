@@ -29,12 +29,14 @@ export function primeiroNome(nome: string) {
  * ou já venceu. Usado no card de Planos e no detalhe do cliente.
  */
 export function mensagemRenovacaoPlano({
+  nomeArena,
   nome,
   fim,
   vencido,
   precoCentavos,
   pix,
 }: {
+  nomeArena: string;
   nome: string;
   fim: Date;
   vencido: boolean;
@@ -43,7 +45,7 @@ export function mensagemRenovacaoPlano({
 }) {
   const data = formatarDataLonga(fim);
   return [
-    `Olá, ${primeiroNome(nome)}! Aqui é da Arena JR.`,
+    `Olá, ${primeiroNome(nome)}! Aqui é da ${nomeArena}.`,
     vencido
       ? `Seu plano mensal venceu ${data}. Bora renovar pra continuar com o day use liberado?`
       : `Seu plano mensal vence ${data}. Quer renovar? Os 30 dias novos começam quando o atual acabar, sem perder nenhum dia.`,
@@ -65,11 +67,12 @@ export function mensagemRenovacaoPlano({
 // aparecem também lembrete da próxima reserva, cobrança do que está em
 // aberto e aviso de mensal vencendo — só quando fazem sentido.
 export function modelosMensagemCliente(
+  nomeArena: string,
   nome: string,
   siteUrl: string,
   contexto: ContextoMensagem = {}
 ): ModeloMensagem[] {
-  const saudacao = `Olá, ${primeiroNome(nome)}! Aqui é da Arena JR.`;
+  const saudacao = `Olá, ${primeiroNome(nome)}! Aqui é da ${nomeArena}.`;
   const linkReserva = siteUrl ? `${siteUrl.replace(/\/$/, "")}/reservar` : null;
   const modelos: ModeloMensagem[] = [];
 
@@ -125,7 +128,7 @@ export function modelosMensagemCliente(
         label: "Renovar mensal",
         descricao: `Vence ${formatarDataLonga(mensalAtivoAte)}`,
         icone: RefreshCw,
-        texto: mensagemRenovacaoPlano({ nome, fim: mensalAtivoAte, vencido: false, pix }),
+        texto: mensagemRenovacaoPlano({ nomeArena, nome, fim: mensalAtivoAte, vencido: false, pix }),
       });
     }
   }

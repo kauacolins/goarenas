@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Archivo, Manrope } from "next/font/google";
+import { ArenaProvider } from "@/components/arena-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { EventosModal } from "@/components/eventos/eventos-modal";
 import { listarEventosAtivos } from "@/features/eventos/actions/listar-eventos-ativos";
+import { arenaPublica, getArenaAtual } from "@/lib/arena";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -25,28 +27,33 @@ const archivo = Archivo({
 // existia no último build. Mesmo intervalo da home.
 export const revalidate = 300;
 
-export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
-  ),
-  title: "Arena JR | Beach Tennis",
-  description:
-    "Reserve quadras de beach tennis, futebol e vôlei na Arena JR. Horários livres em tempo real, confirmação em poucos toques.",
-  openGraph: {
-    title: "Arena JR | Beach Tennis",
-    description:
-      "Reserve quadras de beach tennis, futebol e vôlei na Arena JR.",
-    locale: "pt_BR",
-    type: "website",
-  },
-};
+// As páginas só informam o próprio título ("Contato"); o nome da arena entra
+// pelo template.
+export async function generateMetadata(): Promise<Metadata> {
+  const arena = await getArenaAtual();
+  const titulo = arena.nomeCompleto ?? arena.nome;
+
+  return {
+    metadataBase: new URL(
+      process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
+    ),
+    title: { default: titulo, template: `%s | ${arena.nome}` },
+    description: `Reserve quadras de beach tennis, futebol e vôlei na ${arena.nome}. Horários livres em tempo real, confirmação em poucos toques.`,
+    openGraph: {
+      title: titulo,
+      description: `Reserve quadras de beach tennis, futebol e vôlei na ${arena.nome}.`,
+      locale: "pt_BR",
+      type: "website",
+    },
+  };
+}
 
 export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const eventos = await listarEventosAtivos();
+  const [eventos, arena] = await Promise.all([listarEventosAtivos(), getArenaAtual()]);
 
   return (
     <html lang="pt-BR" suppressHydrationWarning>
@@ -54,9 +61,11 @@ export default async function RootLayout({
         className={`${manrope.variable} ${archivo.variable} font-sans antialiased`}
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          {children}
-          <Toaster />
-          <EventosModal eventos={eventos} />
+          <ArenaProvider arena={arenaPublica(arena)}>
+            {children}
+            <Toaster />
+            <EventosModal eventos={eventos} />
+          </ArenaProvider>
         </ThemeProvider>
       </body>
     </html>

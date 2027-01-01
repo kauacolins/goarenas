@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AlertCircle } from "lucide-react";
+import { useArena } from "@/components/arena-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,6 +49,7 @@ export function EntrarForm({
   telefoneInicial?: string;
 }) {
   const router = useRouter();
+  const arena = useArena();
   const session = useSession();
   const [modo, setModo] = useState<"entrar" | "cadastro">(modoInicial);
   const [nome, setNome] = useState(nomeInicial);
@@ -136,7 +138,7 @@ export function EntrarForm({
             ? modo === "entrar"
               ? "Esse telefone já tem conta. Entre para acompanhar a reserva que você acabou de fazer."
               : "Crie sua conta para acompanhar a reserva que você acabou de fazer — já deixamos nome e telefone preenchidos."
-            : "Acesse sua área na Arena JR."}
+            : `Acesse sua área na ${arena.nome}.`}
         </p>
       </div>
 

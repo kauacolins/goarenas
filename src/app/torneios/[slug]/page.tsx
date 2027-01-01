@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { CompartilharBotao } from "@/components/torneios/compartilhar-botao";
 import { obterTorneioPublico } from "@/features/torneios/actions/obter-torneio-publico";
 import type { CategoriaPublica } from "@/features/torneios/actions/obter-torneio-publico";
+import { getArenaAtual } from "@/lib/arena";
 import { formatarDataCurta, formatarPreco } from "@/lib/format";
 import { estaComInscricoesAbertas, rotuloStatusTorneio } from "@/lib/torneio";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,7 @@ export async function generateMetadata({
   const torneio = await obterTorneioPublico(slug);
   if (!torneio) return {};
   return {
-    title: `${torneio.nome} | Arena JR`,
+    title: torneio.nome,
     description: torneio.descricao ?? undefined,
     openGraph: torneio.bannerUrl ? { images: [torneio.bannerUrl] } : undefined,
   };
@@ -33,7 +34,7 @@ export default async function TorneioPublicoPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const torneio = await obterTorneioPublico(slug);
+  const [torneio, arena] = await Promise.all([obterTorneioPublico(slug), getArenaAtual()]);
   if (!torneio) notFound();
 
   const inscricoesAbertas = estaComInscricoesAbertas(torneio);
@@ -73,7 +74,7 @@ export default async function TorneioPublicoPage({
                 {rotuloStatusTorneio(torneio.status)}
               </Badge>
             </div>
-            <CompartilharBotao titulo={torneio.nome} texto={`Confira o torneio ${torneio.nome} na Arena JR`} />
+            <CompartilharBotao titulo={torneio.nome} texto={`Confira o torneio ${torneio.nome} na ${arena.nome}`} />
           </div>
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <CalendarDays className="size-4" aria-hidden />

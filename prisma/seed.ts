@@ -6,6 +6,32 @@ import { PrismaClient } from "../src/app/generated/prisma/client";
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 
+// A arena (configuração lida por getArenaAtual). Cria se ainda não existir; se
+// existir, não mexe no que o admin já editou em /gerenciamento/configuracoes.
+// As regras de reserva usam os defaults do schema. PIX_CHAVE_ARENA e
+// PIX_TITULAR_ARENA são só o valor inicial: entram enquanto a arena não tem
+// Pix cadastrado.
+async function seedArena() {
+  const arena = await prisma.arena.upsert({
+    where: { slug: "arenajr" },
+    update: {},
+    create: {
+      slug: "arenajr",
+      nome: "Arena JR",
+      nomeCompleto: "Arena JR Beach Tennis",
+      cidade: "Brejo do Cruz, PB",
+    },
+  });
+
+  const pixChave = process.env.PIX_CHAVE_ARENA?.trim();
+  const pixTitular = process.env.PIX_TITULAR_ARENA?.trim();
+  if (pixChave && pixTitular && !arena.pixChave && !arena.pixTitular) {
+    await prisma.arena.update({ where: { id: arena.id }, data: { pixChave, pixTitular } });
+  }
+
+  console.log(`Arena ${arena.nome} pronta.`);
+}
+
 // Funcionamento padrão: todos os dias, 16:00 às 22:00.
 const HORARIO_PADRAO = Array.from({ length: 7 }, (_, diaSemana) => ({
   diaSemana,
@@ -172,6 +198,7 @@ async function seedProdutosBar() {
 }
 
 async function main() {
+  await seedArena();
   await seedAdmin();
 
   const modalidades = await seedModalidades();

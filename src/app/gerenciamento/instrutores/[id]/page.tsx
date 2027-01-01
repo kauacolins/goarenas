@@ -3,7 +3,7 @@ import { exigirAdmin } from "@/lib/require-admin";
 import { obterInstrutor } from "@/features/instrutores/actions/listar-instrutores";
 import { InstrutorDetalhe } from "@/components/gerenciamento/instrutores/instrutor-detalhe";
 import { ehFiltroAluno } from "@/components/gerenciamento/instrutores/filtros-aluno";
-import { PIX_CHAVE_ARENA, PIX_TITULAR_ARENA } from "@/lib/constants";
+import { getArenaAtual, pixDaArena } from "@/lib/arena";
 
 // Alunos do instrutor: matricular, renovar, receber e mandar as mensagens
 // prontas no WhatsApp (docs/INSTRUTORES.md).
@@ -18,7 +18,7 @@ export default async function InstrutorPage({
   if (!usuario) return null;
 
   const [{ id }, { filtro }] = await Promise.all([params, searchParams]);
-  const detalhe = await obterInstrutor(id);
+  const [detalhe, arena] = await Promise.all([obterInstrutor(id), getArenaAtual()]);
   if (!detalhe) notFound();
 
   return (
@@ -26,7 +26,7 @@ export default async function InstrutorPage({
       detalhe={detalhe}
       filtro={ehFiltroAluno(filtro) ? filtro : "todos"}
       podeEditar={usuario.role === "ADMIN"}
-      pix={PIX_CHAVE_ARENA && PIX_TITULAR_ARENA ? { chave: PIX_CHAVE_ARENA, titular: PIX_TITULAR_ARENA } : null}
+      pix={pixDaArena(arena)}
     />
   );
 }

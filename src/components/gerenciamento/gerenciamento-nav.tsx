@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { LogoArena } from "@/components/logo-arena";
 import { usePathname } from "next/navigation";
 import {
   CalendarDays,
@@ -12,6 +12,7 @@ import {
   Megaphone,
   Package,
   Receipt,
+  Settings,
   Ticket,
   Trophy,
   UserRound,
@@ -103,6 +104,7 @@ const GRUPOS: { titulo?: string; links: LinkNav[] }[] = [
       },
       { href: "/gerenciamento/produtos", label: "Produtos e preços", icon: Package, somenteAdmin: true },
       { href: "/gerenciamento/equipe", label: "Equipe", icon: UsersRound },
+      { href: "/gerenciamento/configuracoes", label: "Configurações", icon: Settings, somenteAdmin: true },
     ],
   },
 ];
@@ -255,22 +257,7 @@ export function GerenciamentoSidebar({
               href="/"
               className="flex min-w-0 items-center gap-2 overflow-hidden group-data-[collapsible=icon]:hidden"
             >
-              <Image
-                src="/logo.png"
-                alt="Arena JR"
-                width={160}
-                height={53}
-                priority
-                className="h-6 w-auto shrink-0 dark:hidden"
-              />
-              <Image
-                src="/logo_branca.png"
-                alt="Arena JR"
-                width={160}
-                height={53}
-                priority
-                className="hidden h-6 w-auto shrink-0 dark:block"
-              />
+              <LogoArena width={160} height={53} priority className="h-6 w-auto shrink-0" />
             </Link>
             <SidebarTrigger className="hidden shrink-0 md:flex" />
           </div>

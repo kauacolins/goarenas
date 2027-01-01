@@ -2,10 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { listarModalidadesComResumo } from "@/features/modalidades/actions/listar-modalidades-resumo";
 import { FOTO_POR_MODALIDADE } from "@/lib/mock-data";
+import { getArenaAtual } from "@/lib/arena";
 import { formatarPreco } from "@/lib/format";
 
 export async function SportCards() {
-  const modalidades = await listarModalidadesComResumo();
+  const [modalidades, arena] = await Promise.all([
+    listarModalidadesComResumo(),
+    getArenaAtual(),
+  ]);
 
   if (modalidades.length === 0) return null;
 
@@ -27,7 +31,7 @@ export async function SportCards() {
               {foto ? (
                 <Image
                   src={foto}
-                  alt={`Quadra de ${modalidade.nome} na Arena JR`}
+                  alt={`Quadra de ${modalidade.nome} na ${arena.nome}`}
                   fill
                   sizes="(min-width: 640px) 33vw, 256px"
                   className="object-cover transition-transform duration-200 group-hover:scale-105"

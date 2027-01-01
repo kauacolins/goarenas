@@ -3,8 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { formatInTimeZone } from "date-fns-tz";
 import { prisma } from "@/lib/prisma";
-import { JANELA_MAXIMA_DIAS, PASSO_RESERVA_MIN, TIME_ZONE } from "@/lib/constants";
-import { precoPorDuracao } from "@/lib/format";
+import { TIME_ZONE } from "@/lib/constants";
+import { getArenaAtual, regrasDaArena } from "@/lib/arena";
+import { contagem, precoPorDuracao } from "@/lib/format";
+import { erroInicioForaDoPasso } from "@/lib/texto-regras";
 import { diaSemanaDaData } from "@/lib/datas";
 import { exigirAdmin } from "@/lib/require-admin";
 import { criarReservaAdminSchema, type CriarReservaAdminInput } from "../schema";
@@ -31,7 +33,8 @@ export async function criarReservaAdmin(
     return { ok: false, erro: "Sem permissão." };
   }
 
-  const parsed = criarReservaAdminSchema.safeParse(input);
+  const regras = regrasDaArena(await getArenaAtual());
+  const parsed = criarReservaAdminSchema(regras).safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
@@ -52,20 +55,20 @@ export async function criarReservaAdmin(
   }
 
   const limiteFuturo = new Date(
-    agora.getTime() + JANELA_MAXIMA_DIAS * 24 * 60 * 60_000
+    agora.getTime() + regras.janelaMaximaDias * 24 * 60 * 60_000
   );
   if (inicio.getTime() > limiteFuturo.getTime()) {
     return {
       ok: false,
-      erro: `Só é possível reservar até ${JANELA_MAXIMA_DIAS} dias de antecedência.`,
+      erro: `Só é possível reservar até ${contagem(regras.janelaMaximaDias, "dia", "dias")} de antecedência.`,
     };
   }
 
   const horaLocal = formatInTimeZone(inicio, TIME_ZONE, "HH:mm");
-  if (inicio.getTime() % 60_000 !== 0 || minutosDoDia(horaLocal) % PASSO_RESERVA_MIN !== 0) {
+  if (inicio.getTime() % 60_000 !== 0 || minutosDoDia(horaLocal) % regras.passoReservaMin !== 0) {
     return {
       ok: false,
-      erro: "A reserva precisa começar em hora cheia ou meia hora (ex.: 19:00 ou 19:30).",
+      erro: erroInicioForaDoPasso(regras.passoReservaMin),
     };
   }
 

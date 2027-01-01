@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { formatarPreco, formatarTelefone } from "@/lib/format";
 import { inscrever } from "@/features/torneios/actions/inscrever";
 import { PixInstrucoes } from "@/components/torneios/pix-instrucoes";
+import type { PixArena } from "@/components/gerenciamento/reserva-detalhe-painel";
 
 interface AtletaForm {
   nome: string;
@@ -26,6 +27,7 @@ export function InscricaoForm({
   valorCentavos,
   nomeUsuario,
   telefoneUsuario,
+  pix,
 }: {
   categoriaId: string;
   minAtletas: number;
@@ -33,6 +35,7 @@ export function InscricaoForm({
   valorCentavos: number;
   nomeUsuario: string;
   telefoneUsuario: string;
+  pix: PixArena | null;
 }) {
   const router = useRouter();
   const [nomeEquipe, setNomeEquipe] = useState("");
@@ -152,7 +155,7 @@ export function InscricaoForm({
         )}
       </div>
 
-      <PixInstrucoes />
+      <PixInstrucoes pix={pix} />
 
       <div className="sticky bottom-0 -mx-4 flex items-center justify-between gap-3 border-t bg-background px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:pb-0">
         <div className="text-sm">

@@ -16,10 +16,13 @@ const transporte =
     : null;
 
 export async function enviarEmail({
+  remetente,
   para,
   assunto,
   html,
 }: {
+  /** Nome que aparece como remetente (o da arena). */
+  remetente: string;
   para: string;
   assunto: string;
   html: string;
@@ -32,7 +35,7 @@ export async function enviarEmail({
   }
 
   await transporte.sendMail({
-    from: `"Arena JR" <${process.env.GMAIL_USER}>`,
+    from: { name: remetente, address: process.env.GMAIL_USER as string },
     to: para,
     subject: assunto,
     html,

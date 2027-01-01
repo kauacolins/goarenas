@@ -6,7 +6,7 @@ import { exigirAdmin } from "@/lib/require-admin";
 
 export type CancelarReservaAdminResultado = { ok: true } | { ok: false; erro: string };
 
-// RF15: admin cancela qualquer reserva, sem o prazo de 24h que vale pro
+// RF15: admin cancela qualquer reserva, sem o prazo que vale pro
 // cliente (ver cancelarReserva, que é a versão com essa restrição).
 export async function cancelarReservaAdmin(
   reservaId: string
